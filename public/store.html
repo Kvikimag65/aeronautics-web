@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Склад Снабжения | Aeronautics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        :root { --copper: #b87333; --brass: #e1c16e; --dark-metal: #121212; }
+        body {
+    font-family: 'Fira Code', monospace;
+    background-color: var(--dark-metal);
+    color: #d1d5db;
+}
+        h1, h2, h3 { font-family: 'Cormorant Garamond', serif; color: var(--brass); }
+        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(184, 115, 51, 0.3); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+        .btn-donate { background: linear-gradient(145deg, #1f6b3b, #2d8a4e); border: 1px solid #4ade80; box-shadow: 0 6px 0 #144525; transition: all 0.1s; }
+        .btn-donate:active { transform: translateY(6px); box-shadow: 0 0 0 #144525; }
+        .warning-stripes { background: repeating-linear-gradient(45deg, rgba(184, 115, 51, 0.1), rgba(184, 115, 51, 0.1) 10px, transparent 10px, transparent 20px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+
+    <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500 drop-shadow-md">Aeronautics</div>
+            <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider items-center">
+                <a href="index.html" class="hover:text-yellow-400 transition-colors">Главная</a>
+                <a href="news.html" class="hover:text-yellow-400 transition-colors">Сводки</a>
+                <a href="store.html" class="text-yellow-500 border-b border-yellow-500 pb-1">Склад</a>
+                <a href="https://discord.gg/8Z9nJ5tX" target="_blank" class="hover:text-blue-400 transition-colors">Связь (DS)</a>
+                <a href="login.html" id="nav-auth-btn" class="text-white bg-yellow-700 hover:bg-yellow-600 px-4 py-2 rounded transition-colors border border-yellow-500">Терминал (Вход)</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-5xl mx-auto w-full p-6 mt-8 flex flex-col gap-8">
+        <!-- ПРЕМИАЛЬНАЯ ПАНЕЛЬ -->
+        <div class="glass-panel w-full animate-fade-in-up border-t-4 border-t-yellow-600 p-8 rounded-xl relative overflow-hidden">
+            
+            <!-- Декоративные инженерные болты по углам -->
+            <div class="absolute top-2 left-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
+            <div class="absolute top-2 right-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
+            <div class="absolute bottom-2 left-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
+            <div class="absolute bottom-2 right-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
+            
+            <div class="glass-panel p-10 rounded-xl text-center relative overflow-hidden w-full warning-stripes border-2 border-dashed border-yellow-600 bg-transparent shadow-none border-t-0 backdrop-filter-none">
+                <div class="text-6xl mb-4">⚙️</div>
+                <h1 class="text-4xl md:text-5xl mb-2 uppercase">Отсек в разработке</h1>
+                <p class="text-gray-400 text-sm tracking-widest uppercase mb-8">Идут сварочные работы и калибровка витрин</p>
+                
+                <p class="max-w-xl mx-auto text-gray-300 mb-8 leading-relaxed">
+                    В скором времени здесь появится полноценный Склад Снабжения, где инженеры смогут приобретать чертежи, ресурсы и особые допуски. 
+                    <br><br>
+                    Пока автоматика отключена, вы можете поддержать развитие цеха добровольным взносом на покупку смазочных материалов для сервера.
+                </p>
+
+                <a href="https://boosty.to/ilhal/donate" target="_blank" class="inline-block btn-donate px-8 py-4 rounded uppercase tracking-widest text-sm font-bold text-white mb-4 hover:brightness-110">
+                    Пожертвовать в Фонд Цеха
+                </a>
+                <p class="text-[10px] text-gray-500 uppercase">Поддержка проекта является добровольной и не дает игровых преимуществ до официального открытия склада.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/profile');
+                if (response.ok) {
+                    const data = await response.json();
+                    const authBtn = document.getElementById('nav-auth-btn');
+                    authBtn.innerText = `ПРОФИЛЬ: ${data.username.toUpperCase()}`;
+                    authBtn.href = 'profile.html';
+                    authBtn.classList.remove('bg-yellow-700');
+                    authBtn.classList.add('bg-black', 'text-yellow-500');
+                }
+            } catch (err) {}
+        }
+        checkAuth();
+    </script>
+<script src="/matrix.js"></script>
+<!-- ПОДКЛЮЧЕНИЕ ЗВУКОВОГО ДВИГАТЕЛЯ -->
+    <script src="/audio.js"></script>
+</body>
+</html>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сводки | Aeronautics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        :root { --copper: #b87333; --brass: #e1c16e; --dark-metal: #121212; }
+        body {
+    font-family: 'Fira Code', monospace;
+    background-color: var(--dark-metal);
+    color: #d1d5db;
+}
+        h1, h2, h3 { font-family: 'Cormorant Garamond', serif; color: var(--brass); }
+        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(184, 115, 51, 0.3); }
+        .full-text-content { white-space: pre-line; } /* Чтобы переносы строк из БД работали */
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+    <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500 drop-shadow-md">Aeronautics</div>
+            <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider items-center">
+                <a href="index.html" class="hover:text-yellow-400 transition-colors">Главная</a>
+                <a href="news.html" class="text-yellow-500 border-b border-yellow-500 pb-1">Сводки</a>
+                <a href="store.html" class="hover:text-yellow-400 transition-colors">Склад</a>
+                <a href="https://discord.gg/ТВОЯ_ССЫЛКА" target="_blank" class="hover:text-blue-400 transition-colors">Связь (DS)</a>
+                <a href="login.html" id="nav-auth-btn" class="text-white bg-yellow-700 hover:bg-yellow-600 px-4 py-2 rounded transition-colors border border-yellow-500">Терминал (Вход)</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-4xl mx-auto w-full p-6 mt-8">
+        
+        <div class="flex justify-between items-end mb-8 border-b border-gray-800 pb-4">
+            <h1 class="text-4xl md:text-5xl uppercase">Официальные сводки</h1>
+            <p class="text-xs text-gray-500 tracking-widest uppercase hidden md:block">Канал связи защищен</p>
+        </div>
+
+        <div id="news-container" class="space-y-6">
+            <p class="text-gray-400 italic text-sm animate-pulse">Установка связи с архивом...</p>
+        </div>
+
+    </main>
+
+    <script>
+        // Проверка авторизации для шапки
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/profile');
+                if (response.ok) {
+                    const data = await response.json();
+                    const authBtn = document.getElementById('nav-auth-btn');
+                    authBtn.innerText = `ПРОФИЛЬ: ${data.username.toUpperCase()}`;
+                    authBtn.href = 'profile.html';
+                    authBtn.classList.remove('bg-yellow-700');
+                    authBtn.classList.add('bg-black', 'text-yellow-500');
+                }
+            } catch (err) {}
+        }
+
+        // Загрузка и рендер новостей
+        async function loadNews() {
+            try {
+                const res = await fetch('/api/news');
+                if (!res.ok) throw new Error('Сбой сети');
+                const news = await res.json();
+                
+                const container = document.getElementById('news-container');
+                container.innerHTML = ''; // Очищаем заглушку загрузки
+
+                if (news.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 italic">Сводок пока нет. В цеху тишина.</p>';
+                    return;
+                }
+
+                // Строим карточки новостей
+                news.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-panel p-6 rounded-xl relative overflow-hidden group';
+                    
+                    card.innerHTML = `
+                        <div class="text-[10px] text-yellow-700 mb-2 font-bold tracking-widest">ДАТА: ${item.date}</div>
+                        <h2 class="text-2xl mb-3 text-yellow-500">${item.title}</h2>
+                        <p class="text-sm text-gray-400 mb-4 leading-relaxed">${item.short_text}</p>
+                        
+                        <div class="hidden mt-4 pt-4 border-t border-gray-800 border-dashed text-sm text-gray-300 full-text-content" id="full-text-${item.id}">
+                            ${item.full_text}
+                        </div>
+                        
+                        <button onclick="toggleNews(${item.id})" id="btn-${item.id}" class="mt-2 text-xs uppercase tracking-widest text-yellow-600 hover:text-yellow-400 transition-colors font-bold">
+                            Развернуть рапорт ↓
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (e) {
+                document.getElementById('news-container').innerHTML = '<p class="text-red-500 text-sm">Ошибка приема сигнала. Архив недоступен.</p>';
+            }
+        }
+
+        // Логика разворачивания текста
+        function toggleNews(id) {
+            const textDiv = document.getElementById(`full-text-${id}`);
+            const btn = document.getElementById(`btn-${id}`);
+            
+            if (textDiv.classList.contains('hidden')) {
+                textDiv.classList.remove('hidden');
+                btn.innerText = 'Свернуть рапорт ↑';
+            } else {
+                textDiv.classList.add('hidden');
+                btn.innerText = 'Развернуть рапорт ↓';
+            }
+        }
+
+        checkAuth();
+        loadNews();
+    </script>
+<script src="/matrix.js"></script>
+<!-- ПОДКЛЮЧЕНИЕ ЗВУКОВОГО ДВИГАТЕЛЯ -->
+    <script src="/audio.js"></script>
+</body>
+</html>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доска Контрактов | Aeronautics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        :root { --copper: #b87333; --dark-metal: #121212; }
+        body {
+            font-family: 'Fira Code', monospace; background-color: var(--dark-metal);
+            background-image: linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+            background-size: 30px 30px; color: #d1d5db;
+        }
+        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(184, 115, 51, 0.2); }
+        .scroll-custom::-webkit-scrollbar { width: 6px; }
+        .scroll-custom::-webkit-scrollbar-thumb { background: var(--copper); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col scroll-custom">
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <nav class="glass-panel border-b border-opacity-30 border-yellow-600 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="text-xl font-bold tracking-tighter uppercase text-yellow-500">Aeronautics // ЗАКАЗЫ</div>
+            <div class="flex space-x-6 text-[10px] uppercase tracking-widest items-center">
+                <a href="index.html" class="hover:text-yellow-400">Главная</a>
+                <a href="profile.html" class="hover:text-yellow-400">Профиль</a>
+                <a href="messages.html" class="hover:text-yellow-400">Центр Связи</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ОСНОВНАЯ ДОСКА -->
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8">
+        <div class="flex justify-between items-center mb-8 border-b border-yellow-900 border-opacity-30 pb-4">
+            <div>
+                <h1 class="text-3xl font-bold text-yellow-500 uppercase tracking-widest">Доска Контрактов</h1>
+                <p class="text-xs text-gray-400 mt-1">Официальные поручения и задачи Цеха</p>
+            </div>
+            <button onclick="document.getElementById('create-modal').classList.remove('hidden')" class="bg-yellow-700 text-white px-6 py-3 rounded text-xs font-bold uppercase hover:bg-yellow-600 transition-colors shadow-lg border border-yellow-500">
+                ➕ Разместить заказ
+            </button>
+        </div>
+
+        <!-- СЕТКА ЗАДАЧ -->
+        <div id="contracts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <p class="text-xs text-gray-500 italic col-span-full text-center">Загрузка контрактов...</p>
+        </div>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ЗАКАЗА -->
+    <div id="create-modal" class="hidden fixed inset-0 bg-black bg-opacity-80 z-[100] flex justify-center items-center backdrop-blur-sm">
+        <div class="glass-panel p-8 rounded-xl w-[500px] relative border border-yellow-600 shadow-2xl">
+            <button onclick="document.getElementById('create-modal').classList.add('hidden')" class="absolute top-4 right-4 text-yellow-500 hover:text-red-500 font-bold text-2xl">&times;</button>
+            <h2 class="text-xl text-yellow-500 font-bold mb-6 border-b border-yellow-900 pb-2 uppercase text-center tracking-widest">Оформление контракта</h2>
+            
+            <form id="create-form" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Краткая суть (Название)</label>
+                    <input type="text" id="c-title" required class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-white focus:outline-none focus:border-yellow-600">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Оплата / Награда</label>
+                    <input type="text" id="c-reward" placeholder="Например: 64 Алмаза или 1000$" required class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-yellow-500 font-bold focus:outline-none focus:border-yellow-600">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Техническое задание (Подробности)</label>
+                    <textarea id="c-desc" required rows="4" class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-gray-300 focus:outline-none focus:border-yellow-600 resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-yellow-700 text-white px-6 py-3 rounded text-xs font-bold uppercase hover:bg-yellow-600 transition-colors mt-4">Опубликовать</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ДВИГАТЕЛЬ (JavaScript) -->
+    <script>
+        let myUsername = null;
+
+        // 1. Узнаем, кто мы, чтобы правильно показывать кнопки
+        async function init() {
+            try {
+                // ИСПРАВЛЕНО: убрали /me, теперь адрес правильный
+                const res = await fetch('/api/profile'); 
+                if (res.ok) {
+                    const data = await res.json();
+                    myUsername = data.username;
+                }
+            } catch (err) { 
+                console.error("Сбой идентификации, но продолжаем работу"); 
+            }
+            
+            // Загружаем контракты В ЛЮБОМ СЛУЧАЕ, даже если профиль не прочитался
+            loadContracts();
+        }
+        // 2. Загрузка доски
+        async function loadContracts() {
+            const res = await fetch('/api/contracts');
+            const contracts = await res.json();
+            const grid = document.getElementById('contracts-grid');
+
+            if (contracts.length === 0) {
+                grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 opacity-30"><div class="text-6xl mb-4">📭</div><p class="text-xs uppercase tracking-widest">Доска пуста. Все задачи выполнены.</p></div>`;
+                return;
+            }
+
+            grid.innerHTML = contracts.map(c => {
+                let statusHtml = '';
+                let actionBtn = '';
+
+                // Оформление статусов и кнопок
+                if (c.status === 'open') {
+                    statusHtml = `<span class="bg-green-900 bg-opacity-30 text-green-500 border border-green-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">Свободен</span>`;
+                    actionBtn = `<button onclick="takeContract(${c.id})" class="w-full mt-4 bg-yellow-900 bg-opacity-30 border border-yellow-600 text-yellow-500 hover:bg-yellow-600 hover:text-black py-2 rounded text-[10px] uppercase font-bold transition-all">Принять заказ</button>`;
+                } else if (c.status === 'in_progress') {
+                    statusHtml = `<span class="bg-orange-900 bg-opacity-30 text-orange-500 border border-orange-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">В работе: ${c.assignee_name}</span>`;
+                    if (myUsername === c.assignee_name || myUsername === c.creator_name) {
+                        actionBtn = `<button onclick="completeContract(${c.id})" class="w-full mt-4 bg-green-900 bg-opacity-30 border border-green-600 text-green-500 hover:bg-green-600 hover:text-black py-2 rounded text-[10px] uppercase font-bold transition-all">✔ Отметить выполненным</button>`;
+                    }
+                } else {
+                    statusHtml = `<span class="bg-gray-900 bg-opacity-50 text-gray-500 border border-gray-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">Выполнено (${c.assignee_name})</span>`;
+                }
+
+                return `
+                <div class="bg-black bg-opacity-40 p-5 rounded-lg border ${c.status === 'completed' ? 'border-gray-800 opacity-60' : 'border-yellow-900 border-opacity-40 hover:border-opacity-100'} transition-all flex flex-col h-full relative overflow-hidden">
+                    ${c.status === 'completed' ? '<div class="absolute inset-0 bg-black bg-opacity-40 z-10 pointer-events-none"></div>' : ''}
+                    
+                    <div class="flex justify-between items-start mb-3 relative z-20">
+                        ${statusHtml}
+                        <span class="text-[9px] text-gray-500">${new Date(c.created_at).toLocaleDateString()}</span>
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-gray-200 mb-2 relative z-20">${c.title}</h3>
+                    <p class="text-xs text-gray-400 mb-4 flex-grow relative z-20 whitespace-pre-wrap">${c.description}</p>
+                    
+                    <div class="bg-black p-3 rounded border border-yellow-900 border-opacity-30 mb-2 relative z-20">
+                        <span class="text-[9px] text-gray-500 uppercase block mb-1">Награда:</span>
+                        <span class="text-sm text-yellow-500 font-bold">💎 ${c.reward}</span>
+                    </div>
+                    
+                    <div class="text-[9px] text-gray-500 uppercase text-right relative z-20">Заказчик: <span class="text-gray-300">${c.creator_name}</span></div>
+                    
+                    <div class="relative z-20">${actionBtn}</div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // 3. Отправка формы создания
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('c-title').value;
+            const reward = document.getElementById('c-reward').value;
+            const desc = document.getElementById('c-desc').value;
+
+            const res = await fetch('/api/contracts/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description: desc, reward })
+            });
+
+            if (res.ok) {
+                document.getElementById('create-modal').classList.add('hidden');
+                document.getElementById('create-form').reset();
+                loadContracts();
+            } else alert('Ошибка сервера при создании.');
+        });
+
+        // 4. Принять заказ
+        async function takeContract(id) {
+            if (!confirm('Вы уверены, что хотите взять этот заказ? Отменить будет нельзя.')) return;
+            await fetch(`/api/contracts/${id}/take`, { method: 'PUT' });
+            loadContracts();
+        }
+
+        // 5. Завершить заказ
+        async function completeContract(id) {
+            if (!confirm('Подтверждаете выполнение всех условий технического задания?')) return;
+            await fetch(`/api/contracts/${id}/complete`, { method: 'PUT' });
+            loadContracts();
+        }
+
+        // Старт двигателя
+        init();
+        
+    </script>
+    <script src="/matrix.js"></script>
+    <!-- ПОДКЛЮЧЕНИЕ ЗВУКОВОГО ДВИГАТЕЛЯ -->
+    <script src="/audio.js"></script>
+</body>
+</html>
+</body>
+</html>

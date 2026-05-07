@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Центр Связи | Aeronautics</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    
+    <style>
+        :root { --copper: #b87333; --brass: #e1c16e; --dark-metal: #121212; }
+        body {
+            font-family: 'Fira Code', monospace;
+            background-color: var(--dark-metal);
+            color: #d1d5db;
+        }
+        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(184, 115, 51, 0.2); }
+        
+        /* =========================================
+           УНИВЕРСАЛЬНЫЙ CRT-МОНИТОР
+           ========================================= */
+        .crt-monitor {
+            background-color: #050505;
+            border: 12px solid #111;
+            border-bottom-width: 20px;
+            border-radius: 16px;
+            box-shadow: 
+                inset 0 0 20px rgba(0,0,0,1),
+                0 15px 40px rgba(0,0,0,0.8),
+                0 0 0 2px #222;
+            position: relative;
+        }
+
+        .crt-screen {
+            background-color: #020202;
+            box-shadow: inset 0 0 50px rgba(0,0,0,1);
+            position: relative;
+        }
+
+        /* Полосы развертки (Scanlines) */
+        .crt-screen::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none; 
+        }
+
+        /* Фосфорный текст терминала */
+        .crt-text {
+            color: var(--brass);
+            text-shadow: 0 0 4px rgba(225, 193, 110, 0.6);
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Скроллбары терминалов */
+        .crt-scroll::-webkit-scrollbar { width: 8px; }
+        .crt-scroll::-webkit-scrollbar-track { background: #050505; border-left: 1px solid #1a1a1a; }
+        .crt-scroll::-webkit-scrollbar-thumb { background: rgba(225, 193, 110, 0.3); border: 1px solid rgba(225, 193, 110, 0.6); }
+        .crt-scroll::-webkit-scrollbar-thumb:hover { background: rgba(225, 193, 110, 0.6); }
+
+        .crt-btn {
+            background: rgba(225, 193, 110, 0.1);
+            border: 1px solid var(--brass);
+            transition: all 0.2s;
+        }
+        .crt-btn:hover:not(:disabled) { background: rgba(225, 193, 110, 0.3); box-shadow: 0 0 10px rgba(225, 193, 110, 0.4); }
+        .crt-btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: #555; color: #555;}
+    </style>
+</head>
+<body class="h-screen flex flex-col relative overflow-hidden">
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+    
+    <!-- НАВИГАЦИЯ -->
+    <nav class="glass-panel border-b border-opacity-30 border-yellow-600 shrink-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center relative">
+            <div class="text-xl font-bold tracking-tighter uppercase text-yellow-500">Aeronautics <span class="opacity-50 font-mono text-sm">// COMM-CENTER</span></div>
+            <div class="flex space-x-6 text-[10px] uppercase tracking-widest items-center">
+                <a href="index.html" class="hover:text-yellow-400">Главная</a>
+                <a href="profile.html" class="hover:text-yellow-400">Профиль</a>
+                <button onclick="document.getElementById('settings-modal').classList.remove('hidden')" class="text-xl hover:text-white transition-transform hover:rotate-90">⚙️</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ГЛАВНАЯ РАБОЧАЯ ЗОНА: ДВА МОНИТОРА -->
+    <main class="flex-grow flex w-full max-w-7xl mx-auto p-4 gap-6 h-full overflow-hidden z-10 pb-8">
+        
+        <!-- ЛЕВЫЙ МОНИТОР: РАДАР (СПИСОК КАНАЛОВ) -->
+        <aside class="w-80 crt-monitor flex flex-col shrink-0">
+            <!-- Индикатор питания левого монитора -->
+            <div class="absolute -bottom-3 right-6 w-2 h-2 rounded-full bg-red-600 shadow-[0_0_10px_red,0_0_5px_white_inset]"></div>
+            
+            <div class="crt-screen flex-grow flex flex-col overflow-hidden rounded-[4px] z-20 relative">
+                
+                <!-- Экран фейковой загрузки радара -->
+                <div id="left-boot-screen" class="p-4 flex-grow flex flex-col crt-text text-[11px] overflow-hidden">
+                    <div class="animate-pulse">> ОЖИДАНИЕ ПИТАНИЯ...</div>
+                </div>
+
+                <!-- Основной интерфейс радара (скрыт при загрузке) -->
+                <div id="left-main-screen" class="hidden flex-grow flex flex-col h-full overflow-hidden">
+                    <div class="p-3 border-b border-[#222] bg-[#080808] flex justify-between items-center shrink-0">
+                        <span class="crt-text text-[11px] font-bold uppercase tracking-widest">> РАДАР ЧАСТОТ</span>
+                        <button onclick="createGroup()" class="text-yellow-600 hover:text-yellow-300 transition-colors title='Новый узел'"><i class="fas fa-satellite-dish"></i></button>
+                    </div>
+                    
+                    <div id="contacts-list" class="flex-grow overflow-y-auto crt-scroll p-3 space-y-1 bg-[#030303]">
+                        <!-- Контакты загружаются сюда -->
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ПРАВЫЙ МОНИТОР: ТЕРМИНАЛ (ЧАТ) -->
+        <section class="flex-grow crt-monitor flex flex-col">
+            <!-- Индикатор питания правого монитора -->
+            <div class="absolute -bottom-3 right-8 w-2 h-2 rounded-full bg-red-600 shadow-[0_0_10px_red,0_0_5px_white_inset]"></div>
+            
+            <div class="crt-screen flex-grow flex flex-col overflow-hidden rounded-[4px] z-20 relative">
+                
+                <div class="p-3 border-b border-[#222] bg-[#080808] shrink-0 flex items-center justify-between">
+                    <span class="crt-text text-sm font-bold uppercase tracking-widest" id="active-chat-name">> ТЕРМИНАЛ ОЖИДАЕТ</span>
+                    <span class="crt-text text-[10px] opacity-50" id="terminal-status">STATUS: STANDBY</span>
+                </div>
+
+                <div id="chat-window" class="flex-grow overflow-y-auto p-6 flex flex-col crt-scroll relative" style="font-size: 14px;">
+                    <div class="m-auto text-center opacity-30 crt-text" id="idle-screen">
+                        <i class="fas fa-terminal text-6xl mb-6 block animate-pulse"></i>
+                        <p class="text-xs uppercase tracking-widest">СИСТЕМА ГОТОВА К РАБОТЕ</p>
+                        <p class="text-[10px] mt-2 font-mono">ВЫБЕРИТЕ УЗЕЛ НА РАДАРЕ (СЛЕВА)</p>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-[#050505] border-t border-[#222] shrink-0">
+                    <div class="flex gap-3 max-w-full items-end">
+                        <div class="relative">
+                            <label for="file-input" class="cursor-pointer crt-btn p-2 rounded crt-text flex items-center justify-center h-[40px] w-[40px]">
+                                <i class="fas fa-paperclip"></i>
+                            </label>
+                            <input type="file" id="file-input" class="hidden" onchange="updateFileLabel()">
+                            <div id="file-label" class="hidden text-[10px] crt-text absolute bottom-full mb-2 left-0 bg-black px-2 py-1 rounded border border-yellow-900 whitespace-nowrap"></div>
+                        </div>
+
+                        <div class="flex-grow flex items-center bg-[#000] border border-[#333] rounded px-3 h-[40px] focus-within:border-[#e1c16e] transition-colors">
+                            <span class="crt-text font-bold mr-3 animate-pulse">></span>
+                            <input type="text" id="msg-input" disabled class="w-full bg-transparent border-none outline-none crt-text text-sm" placeholder="..." autocomplete="off">
+                        </div>
+                               
+                        <div class="relative">
+                            <button onclick="document.getElementById('sticker-panel').classList.toggle('hidden')" class="crt-btn p-2 rounded crt-text flex items-center justify-center h-[40px] w-[40px]">
+                                <i class="fas fa-smile"></i>
+                            </button>
+                            <div id="sticker-panel" class="hidden absolute bottom-full right-0 mb-2 bg-[#050505] p-3 rounded border border-yellow-900 z-50 grid grid-cols-3 gap-3 w-56">
+                                <img src="/stickers/1.webp" onclick="sendSticker('1.webp')" class="w-14 h-14 cursor-pointer hover:scale-110 transition-transform">
+                                <img src="/stickers/2.webp" onclick="sendSticker('2.webp')" class="w-14 h-14 cursor-pointer hover:scale-110 transition-transform">
+                                <img src="/stickers/3.webp" onclick="sendSticker('3.webp')" class="w-14 h-14 cursor-pointer hover:scale-110 transition-transform">
+                            </div>
+                        </div>
+
+                        <button id="send-btn" disabled onclick="sendMessage()" class="px-6 crt-btn crt-text text-xs uppercase font-bold tracking-widest rounded h-[40px]">
+                            [ПЕРЕДАТЬ]
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- ПАНЕЛЬ НАСТРОЕК -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-[100] flex justify-center items-center">
+        <div class="glass-panel p-6 rounded-xl w-96 relative border border-yellow-600">
+            <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="absolute top-2 right-4 text-yellow-500 hover:text-red-500 font-bold text-2xl">&times;</button>
+            <h2 class="text-xl text-yellow-500 font-bold mb-6 border-b border-yellow-900 pb-2 uppercase text-center tracking-widest">Калибратор</h2>
+            <div class="space-y-4">
+                <div class="flex justify-between items-center bg-black bg-opacity-60 p-3 border border-gray-800">
+                    <span class="text-sm text-gray-400">Отправлять по Enter</span>
+                    <input type="checkbox" id="send-on-enter" checked class="w-4 h-4 accent-yellow-600">
+                </div>
+                <div class="bg-black bg-opacity-60 p-3 border border-gray-800">
+                    <div class="flex justify-between mb-2"><span class="text-sm text-gray-400">Размер шрифта консоли</span><span id="font-size-display" class="text-xs text-yellow-500 font-bold">14px</span></div>
+                    <input type="range" id="font-slider" min="10" max="24" value="14" class="w-full accent-yellow-600">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--(JavaScript) -->
+    <script>
+       
+        function linkify(text) {
+            if (!text) return '';
+            // Регулярное выражение для поиска URL
+            const urlPattern = /(\b(https?|ftp):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+            return text.replace(urlPattern, '<a href="$1" target="_blank" class="text-blue-400 underline hover:text-blue-300 cursor-pointer pointer-events-auto relative z-10">$1</a>');
+        }
+
+        // Защита от опасных символов (базовая XSS очистка перед выводом)
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])
+            );
+        }
+        let currentChatType = null;
+        let currentChatUser = null; 
+        let currentGroupId = null;
+        let lastMessageCount = 0;
+        let myUsername = null;
+        let isConnecting = false; 
+        let bootLogsHTML = ""; 
+
+        fetch('/api/profile/me').then(r => r.json()).then(d => myUsername = d.username).catch(()=>{});
+
+        // Настройки
+        const sendOnEnterCb = document.getElementById('send-on-enter');
+        const fontSlider = document.getElementById('font-slider');
+        const fontSizeDisp = document.getElementById('font-size-display');
+        const chatWindow = document.getElementById('chat-window');
+        const msgInput = document.getElementById('msg-input');
+
+        function linkify(text) {
+            const urlPattern = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+            return text.replace(urlPattern, '<a href="$1" target="_blank" class="text-blue-400 underline hover:text-blue-300">$1</a>');
+        }
+
+        function loadSettings() {
+            const savedSendMode = localStorage.getItem('sendOnEnter');
+            if (savedSendMode !== null) sendOnEnterCb.checked = savedSendMode === 'true';
+            const savedFont = localStorage.getItem('chatFontSizeNum') || '14';
+            fontSlider.value = savedFont; fontSizeDisp.innerText = savedFont + 'px'; chatWindow.style.fontSize = savedFont + 'px';
+        }
+        sendOnEnterCb.addEventListener('change', (e) => localStorage.setItem('sendOnEnter', e.target.checked));
+        fontSlider.addEventListener('input', (e) => { const size = e.target.value; fontSizeDisp.innerText = size + 'px'; chatWindow.style.fontSize = size + 'px'; localStorage.setItem('chatFontSizeNum', size); });
+
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (sendOnEnterCb.checked && !e.shiftKey) { e.preventDefault(); sendMessage(); } 
+                else if (!sendOnEnterCb.checked && e.shiftKey) { e.preventDefault(); sendMessage(); }
+            }
+        });
+
+        // ==========================================
+        // АНИМАЦИЯ ВКЛЮЧЕНИЯ ЛЕВОГО МОНИТОРА
+        // ==========================================
+        async function bootLeftMonitor() {
+            const bootScreen = document.getElementById('left-boot-screen');
+            const mainScreen = document.getElementById('left-main-screen');
+            
+            const logs = [
+                "> ПИТАНИЕ РАДАРА... [ОК]",
+                "> ИНИЦИАЛИЗАЦИЯ КРИПТО-МОДУЛЯ...",
+                "> СКАНИРОВАНИЕ ЧАСТОТ...",
+                "> ДЕШИФРОВКА КАНАЛОВ...",
+                "> ЗАГРУЗКА СПИСКА АГЕНТОВ... [ОК]"
+            ];
+
+            bootScreen.innerHTML = "";
+            for (let i = 0; i < logs.length; i++) {
+                bootScreen.innerHTML += `<div class="mb-1 opacity-70">${logs[i]}</div>`;
+                if(typeof playKeystroke === 'function') playKeystroke();
+                await new Promise(r => setTimeout(r, 300 + Math.random() * 400));
+            }
+
+            await new Promise(r => setTimeout(r, 400));
+            bootScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
+            
+            // После загрузки радара - стягиваем контакты с сервера
+            loadContacts();
+        }
+
+        async function loadContacts() {
+            const friendsRes = await fetch('/api/friends/list');
+            const friends = await friendsRes.json();
+            const groupsRes = await fetch('/api/groups/list');
+            const groups = await groupsRes.json();
+            const list = document.getElementById('contacts-list');
+            
+            let html = '';
+            
+            if (groups.length > 0) {
+                html += '<div class="text-[9px] crt-text opacity-50 font-bold uppercase mt-2 mb-2 px-2">> ГРУППОВЫЕ УЗЛЫ</div>';
+                html += groups.map(g => `
+                    <div onclick="initiateConnection('group', '${g.name}', ${g.id})" class="p-2 cursor-pointer bg-[#050505] hover:bg-[#111] transition-colors border-l-2 border-transparent hover:border-[#e1c16e] mb-1 flex items-center gap-3">
+                        <span class="crt-text text-lg opacity-80">#</span>
+                        <div>
+                            <div class="text-sm crt-text font-bold truncate">${g.name}</div>
+                            <div class="text-[9px] text-[#888] uppercase">Секретный канал</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            html += '<div class="text-[9px] crt-text opacity-50 font-bold uppercase mt-4 mb-2 px-2 pt-2 border-t border-[#222]">> ЛИЧНАЯ СВЯЗЬ</div>';
+            
+            html += friends.map(f => `
+                <div onclick="initiateConnection('personal', '${f.username}', '${f.username}')" class="p-2 cursor-pointer bg-[#050505] hover:bg-[#111] transition-colors border-l-2 border-transparent hover:border-[#e1c16e] mb-1 flex items-center gap-3">
+                    <img src="https://minotar.net/helm/${f.username}/32.png" class="w-8 h-8 rounded-sm border border-[#333] shadow-sm shrink-0 grayscale hover:grayscale-0 transition-all" alt="head">
+                    <div class="truncate">
+                        <div class="text-sm crt-text font-bold truncate">${f.username}</div>
+                        <div class="text-[9px] text-[#888] uppercase truncate">${f.custom_rank || 'Инженер'}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            list.innerHTML = html;
+        }
+
+        // ==========================================
+        // ФЕЙКОВАЯ ЗАГРУЗКА ПРАВОГО ТЕРМИНАЛА (ЧАТА)
+        // ==========================================
+        async function initiateConnection(type, displayName, idOrUsername) {
+            if (isConnecting) return; 
+            isConnecting = true;
+            
+            chatWindow.innerHTML = '';
+            msgInput.disabled = true;
+            document.getElementById('send-btn').disabled = true;
+            msgInput.placeholder = "ИДЕТ СОЕДИНЕНИЕ...";
+            document.getElementById('active-chat-name').innerText = "> УСТАНОВКА СВЯЗИ...";
+            document.getElementById('terminal-status').innerText = "STATUS: CONNECTING";
+            document.getElementById('terminal-status').classList.add('animate-pulse', 'text-red-500');
+
+            const connectionLogs = [
+                `> ИНИЦИАЛИЗАЦИЯ ПРОТОКОЛА P2P... [ОК]`,
+                `> ПОИСК КАНАЛА: [${displayName}]... [ОБНАРУЖЕН]`,
+                `> ОБХОД КРИПТОГРАФИЧЕСКОЙ ЗАЩИТЫ КАРТЕЛЯ... [УСПЕШНО]`,
+                `> СИНХРОНИЗАЦИЯ БАЗЫ ДАННЫХ...`,
+                `> ПОДКЛЮЧЕНИЕ УСТАНОВЛЕНО.`
+            ];
+
+            bootLogsHTML = ""; 
+
+            for (let i = 0; i < connectionLogs.length; i++) {
+                const logLine = `<div class="crt-text opacity-60 mb-1 font-mono text-sm">${connectionLogs[i]}</div>`;
+                chatWindow.innerHTML += logLine;
+                bootLogsHTML += logLine; 
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                
+                if(typeof playKeystroke === 'function') playKeystroke();
+                await new Promise(r => setTimeout(r, 200 + Math.random() * 300));
+            }
+
+            const separator = `<div class="crt-text text-green-500 opacity-50 mt-2 mb-6">====================================================</div>`;
+            chatWindow.innerHTML += separator;
+            bootLogsHTML += separator;
+
+            isConnecting = false;
+            currentChatType = type;
+            if (type === 'personal') {
+                currentChatUser = idOrUsername; currentGroupId = null;
+                document.getElementById('active-chat-name').innerHTML = `> СЕКРЕТНЫЙ КАНАЛ: <span class="text-white">${displayName}</span>`;
+            } else {
+                currentChatUser = null; currentGroupId = idOrUsername;
+                document.getElementById('active-chat-name').innerHTML = `> РАДИОУЗЕЛ: <span class="text-white">#${displayName}</span>`;
+            }
+            
+            document.getElementById('terminal-status').innerText = "STATUS: ONLINE";
+            document.getElementById('terminal-status').classList.remove('animate-pulse', 'text-red-500');
+            document.getElementById('terminal-status').classList.add('text-green-500');
+            
+            lastMessageCount = 0;
+            msgInput.disabled = false;
+            document.getElementById('send-btn').disabled = false;
+            msgInput.placeholder = "Введите команду или сообщение...";
+            msgInput.focus();
+            
+            refreshChat();
+        }
+
+        async function refreshChat() {
+            if (!currentChatType || isConnecting) return; 
+            
+            const url = currentChatType === 'personal' ? `/api/messages/history/${currentChatUser}` : `/api/groups/history/${currentGroupId}`;
+            const res = await fetch(url);
+            const messages = await res.json();
+            
+            if (messages.length === lastMessageCount && lastMessageCount !== 0) return;
+            lastMessageCount = messages.length;
+            
+            let renderHTML = bootLogsHTML;
+            
+            renderHTML += messages.map(m => {
+                let isMyMessage = false;
+                if (currentChatType === 'personal') { isMyMessage = m.sender_name.toLowerCase() !== currentChatUser.toLowerCase(); } 
+                else { isMyMessage = myUsername ? (m.sender_name === myUsername) : false; }
+
+                const time = new Date(m.created_at).toLocaleTimeString();
+                const nameColor = isMyMessage ? 'text-yellow-300 font-bold' : 'text-yellow-600';
+                
+                return `
+                <div class="mb-2 flex flex-col group">
+                    <div class="flex items-baseline gap-2 crt-text">
+                        <span class="opacity-40 text-xs">[${time}]</span>
+                        <span class="${nameColor}">[${m.sender_name}]:</span>
+                        ${m.message_text ? `<div class="text-gray-300 whitespace-pre-wrap break-all w-full min-w-0">${linkify(escapeHTML(m.message_text))}</div>` : ''}
+                        
+                        ${isMyMessage && currentChatType === 'personal' ? `
+                            <div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2 ml-4">
+                                <button onclick="deleteMessage(${m.id})" class="text-[10px] text-red-500 hover:text-red-300">[DEL]</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    ${m.file_url ? `
+                        <div class="ml-24 mt-1 border-l border-yellow-900 pl-4 border-opacity-50">
+                            ${m.file_type === 'image' ? `<img src="${m.file_url}" class="max-w-xs h-auto border border-[#333] grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" onclick="window.open('${m.file_url}')">` : ''}
+                            ${m.file_type === 'file' ? `<a href="${m.file_url}" download class="crt-text text-[10px] border border-yellow-700 px-2 py-1 inline-block hover:bg-[#111]">💾 ЗАГРУЗИТЬ ФАЙЛ</a>` : ''}
+                            ${m.file_type === 'sticker' ? `<img src="${m.file_url}" class="w-24 h-24 object-contain">` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `}).join('');
+            
+            chatWindow.innerHTML = renderHTML;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const text = msgInput.value.trim();
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            
+            if ((!text && !file) || !currentChatType) return;
+
+            const formData = new FormData();
+            formData.append('text', text);
+            if (file) formData.append('file', file);
+
+            let endpoint = currentChatType === 'personal' ? '/api/messages/send' : '/api/groups/send';
+            if (currentChatType === 'personal') formData.append('receiverUsername', currentChatUser);
+            else formData.append('groupId', currentGroupId);
+
+            document.getElementById('send-btn').disabled = true; 
+            msgInput.value = ''; 
+            
+            const res = await fetch(endpoint, { method: 'POST', body: formData });
+            if (res.ok) { fileInput.value = ''; document.getElementById('file-label').classList.add('hidden'); lastMessageCount = 0; refreshChat(); }
+            
+            document.getElementById('send-btn').disabled = false;
+            msgInput.focus();
+        }
+
+        async function sendSticker(name) {
+            if (!currentChatType) return;
+            document.getElementById('sticker-panel').classList.add('hidden'); 
+            if (currentChatType === 'personal') {
+                await fetch('/api/messages/sticker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ receiverUsername: currentChatUser, stickerName: name }) });
+            } else {
+                const fd = new FormData(); fd.append('groupId', currentGroupId); fd.append('stickerName', name);
+                await fetch('/api/groups/send', { method: 'POST', body: fd });
+            }
+            lastMessageCount = 0; refreshChat();
+        }
+
+        async function deleteMessage(id) {
+            if (!confirm('СТЕРЕТЬ ЛОГ?')) return;
+            await fetch(`/api/messages/${id}`, { method: 'DELETE' });
+            lastMessageCount = 0; refreshChat();
+        }
+
+        async function createGroup() {
+            const name = prompt('Введите позывной нового Радиоузла:');
+            if (!name) return;
+            const res = await fetch('/api/groups/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            if (res.ok) loadContacts();
+        }
+
+        function updateFileLabel() {
+            const file = document.getElementById('file-input').files[0]; const label = document.getElementById('file-label');
+            if (file) { label.innerText = `[${file.name}]`; label.classList.remove('hidden'); } else label.classList.add('hidden');
+        }
+
+        // ЗАПУСК СИСТЕМЫ ПРИ ОТКРЫТИИ ПЕЙДЖЕРА
+        loadSettings(); 
+        
+        // Сначала запускаем анимацию радара, а она уже сама подтянет контакты!
+        bootLeftMonitor(); 
+        
+        setInterval(refreshChat, 3000); 
+    </script>
+    
+    <script src="/matrix.js"></script>
+    <script src="/audio.js"></script>
+    <script src="/stanley.js"></script>
+</body>
+</html>

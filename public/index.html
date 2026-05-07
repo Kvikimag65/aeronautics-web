@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главный Цех | Aeronautics</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles.css">
+    
+    <style>
+        :root { --copper: #b87333; --brass: #e1c16e; --dark-metal: #121212; }
+        body { font-family: 'Fira Code', monospace; background-color: var(--dark-metal); color: #d1d5db; }
+        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(184, 115, 51, 0.2); }
+        
+        .crt-box {
+            background-color: #050505; border: 4px solid #111; border-radius: 8px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,1), 0 0 0 1px #222; position: relative; overflow: hidden;
+        }
+        .crt-box::after {
+            content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10; background-size: 100% 2px, 3px 100%; pointer-events: none; 
+        }
+        .crt-text { color: var(--brass); text-shadow: 0 0 4px rgba(225, 193, 110, 0.6); }
+        
+        .status-dot { height: 8px; width: 8px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+        .status-online { background-color: #22c55e; color: #22c55e; animation: pulse-green 2s infinite; }
+        .status-offline { background-color: #ef4444; color: #ef4444; }
+        @keyframes pulse-green { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+
+        .widget-scroll::-webkit-scrollbar { width: 6px; }
+        .widget-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        .widget-scroll::-webkit-scrollbar-thumb { background: rgba(184, 115, 51, 0.5); border-radius: 4px; }
+
+        /* Стили для бут-экрана */
+        #boot-screen {
+            background-color: #050505; text-shadow: 0 0 4px rgba(225, 193, 110, 0.8), 0 0 10px rgba(225, 193, 110, 0.4);
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.9);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative pb-12">
+    
+    <!-- ТЕРМИНАЛ ЗАГРУЗКИ AERONAUTICS (CRT STYLE) -->
+    <div id="boot-screen" class="fixed inset-0 z-[200] flex flex-col justify-end p-8 font-mono text-yellow-500 text-lg md:text-2xl pointer-events-none crt-box">
+        <div id="boot-text" class="space-y-1 leading-tight drop-shadow-md"></div>
+        <div class="mt-1 animate-pulse font-bold text-3xl">_</div>
+    </div>
+
+    <!-- Движок матрицы -->
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+
+    <nav class="glass-panel sticky top-0 z-50 border-b border-opacity-30 border-yellow-600 rounded-none border-t-0 border-l-0 border-r-0 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center relative">
+            <div class="text-xl font-bold tracking-widest uppercase text-yellow-500 flex items-center">
+                Aeronautics <span class="opacity-50 font-mono text-xs ml-2 mt-1 hidden sm:inline">// ГЛАВНЫЙ ЦЕХ</span>
+            </div>
+            <div class="hidden md:flex space-x-6 text-[10px] uppercase tracking-widest items-center">
+                <a href="index.html" class="nav-link text-yellow-500 font-bold">Главная</a>
+                <a href="store.html" class="nav-link hover:text-yellow-400">Склад</a>
+                <a href="contracts.html" class="nav-link hover:text-yellow-400">Контракты</a>
+                <a href="messages.html" class="nav-link hover:text-blue-400">Пейджер</a>
+                <a href="login.html" class="border border-yellow-600 text-yellow-500 px-3 py-1 rounded hover:bg-yellow-600 hover:text-black transition-colors" id="nav-profile-btn">Терминал (Вход)</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 mt-6 flex flex-col gap-6">
+        
+        <!-- ВЕРХНИЙ БАННЕР: ПРИВЕТСТВИЕ -->
+        <div class="glass-panel w-full p-8 rounded-xl border-t-4 border-t-yellow-600 relative overflow-hidden flex flex-col items-center justify-center text-center h-48">
+            <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
+            <!-- Сюда печатается текст -->
+            <h1 class="text-4xl md:text-5xl uppercase mb-2 z-10 font-bold" style="font-family: 'Cormorant Garamond', serif; color: var(--brass);">
+                <span id="welcome-text"></span><span id="welcome-cursor" class="animate-pulse">_</span>
+            </h1>
+            <p id="welcome-subtext" class="text-xs text-gray-400 uppercase tracking-widest z-10 opacity-0 transition-opacity duration-1000">Установка безопасного соединения с сервером</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="flex flex-col gap-6 lg:col-span-1">
+                
+                <!-- РАДАРНАЯ ВЫШКА (Реальные данные) -->
+                <div class="glass-panel rounded-xl p-5 border border-yellow-900 border-opacity-40">
+                    <h3 class="text-xs uppercase tracking-widest text-yellow-600 font-bold mb-4 flex items-center">
+                        <i class="fas fa-satellite-dish mr-2"></i> Радарная вышка
+                    </h3>
+                    
+                    <div class="crt-box p-4 flex flex-col gap-4">
+                        <div class="flex justify-between items-center border-b border-[#222] pb-2">
+                            <span class="text-[10px] text-gray-500 uppercase">Питание сервера:</span>
+                            <div class="flex items-center gap-2" id="real-status-indicator">
+                                <span class="status-dot"></span>
+                                <span class="crt-text text-xs font-bold text-gray-500">СКАНИРОВАНИЕ...</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1">
+                                <span class="text-gray-500 uppercase">Нагрузка ЦП (Смуляция TPS):</span>
+                                <span class="crt-text font-bold" id="telemetry-tps">--.-</span>
+                            </div>
+                            <div class="w-full bg-[#111] h-1.5 rounded overflow-hidden border border-[#333]">
+                                <div class="bg-green-500 h-full w-[98%] shadow-[0_0_5px_#22c55e]"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-1">
+                                <span class="text-gray-500 uppercase">Сотрудники в шахтах:</span>
+                                <span class="crt-text font-bold text-yellow-500" id="real-player-count">0 / 0 ИНЖ.</span>
+                            </div>
+                            <div class="w-full bg-[#111] h-1.5 rounded overflow-hidden border border-[#333]">
+                                <div id="real-player-bar" class="bg-yellow-500 h-full w-[0%] shadow-[0_0_5px_#eab308] transition-all duration-1000"></div>
+                            </div>
+                        </div>
+                        
+                        <div id="real-server-motd" class="text-[9px] text-gray-600 mt-2 text-center uppercase">
+                            > Ожидание телеметрии...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- РЕЕСТР -->
+                <div class="glass-panel rounded-xl p-5 border border-yellow-900 border-opacity-40">
+                    <h3 class="text-xs uppercase tracking-widest text-yellow-600 font-bold mb-4 flex items-center">
+                        <i class="fas fa-search mr-2"></i> Реестр инженеров
+                    </h3>
+                    <div class="relative">
+                        <input type="text" id="search-input" placeholder="Введите позывной..." class="w-full bg-black bg-opacity-50 border border-yellow-900 border-opacity-50 text-yellow-500 px-4 py-2 text-sm focus:outline-none focus:border-yellow-600 transition-colors">
+                    </div>
+                    <div id="search-results" class="mt-2 space-y-1 max-h-32 overflow-y-auto widget-scroll"></div>
+                </div>
+
+            </div>
+
+            <div class="flex flex-col gap-6 lg:col-span-2">
+                
+                <!-- СВОДКИ -->
+                <div class="glass-panel rounded-xl p-5 border border-yellow-900 border-opacity-40 flex-grow flex flex-col">
+                    <h3 class="text-xs uppercase tracking-widest text-yellow-600 font-bold mb-4 flex items-center">
+                        <i class="fas fa-newspaper mr-2"></i> Последние сводки
+                    </h3>
+                    <div id="news-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow overflow-y-auto widget-scroll pr-2">
+                        <p class="text-xs text-gray-600 italic">Синхронизация с архивом...</p>
+                    </div>
+                </div>
+
+                <!-- ЛИЧНЫЙ СОСТАВ ОНЛАЙН -->
+                <div class="glass-panel rounded-xl p-5 border border-yellow-900 border-opacity-40">
+                    <div class="flex justify-between items-end mb-4 border-b border-yellow-900 border-opacity-30 pb-2">
+                        <h3 class="text-xs uppercase tracking-widest text-yellow-600 font-bold flex items-center">
+                            <i class="fas fa-users mr-2"></i> Личный состав на объекте
+                        </h3>
+                    </div>
+                    
+                    <!-- Сюда вставляются реальные головы игроков -->
+                    <div id="real-players-list" class="flex flex-wrap gap-3">
+                        <p class="text-xs text-gray-600 italic">Датчики сканируют периметр...</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Радар VPN -->
+    <div id="vpn-alert" class="hidden fixed bottom-4 right-4 bg-yellow-900 bg-opacity-90 border border-yellow-500 text-yellow-100 p-4 rounded shadow-lg z-50 max-w-sm">
+        <div class="flex items-start gap-3">
+            <span class="text-2xl">🕵️‍♂️</span>
+            <div>
+                <h4 class="font-bold text-yellow-400 uppercase text-xs tracking-widest mb-1">Зашифрованный канал</h4>
+                <p class="text-sm">Ага, шифруешься от инквизиции? Мы видим твой VPN! Но в нашем Цеху любят секреты, так что проходи.</p>
+                <button onclick="document.getElementById('vpn-alert').remove()" class="mt-2 text-[10px] uppercase border border-yellow-500 px-2 py-1 hover:bg-yellow-800 rounded">Понял, скрываюсь</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- СКРИПТЫ -->
+    <script>
+        // 1. Анимация загрузки ОС
+        function runBootSequence() {
+            if (sessionStorage.getItem('aeroBooted')) {
+                document.getElementById('boot-screen').style.display = 'none';
+                return;
+            }
+
+            const bootScreen = document.getElementById('boot-screen');
+            const bootText = document.getElementById('boot-text');
+            const slowLines = [ "AERONAUTICS OS v2.1.4 ... OK", "Инициализация ядра ... OK", "Подключение к базе данных ... OK", "Синхронизация чертежей ... ВЫПОЛНЕНО", "Обход защитных протоколов ... УСПЕШНО", "ДОСТУП РАЗРЕШЕН." ];
+            const sysModules = ["eth0", "wlan0", "vda1", "ttyS0", "mem_alloc", "crypto_module", "auth_daemon"];
+            const sysActions = ["Mounting", "Decrypting", "Loading", "Verifying", "Bypassing", "Initializing"];
+            const fastLines = [];
+            
+            for (let i = 0; i < 100; i++) fastLines.push(`[0x${Math.floor(Math.random() * 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0')}] ${sysActions[Math.floor(Math.random() * sysActions.length)]} ${sysModules[Math.floor(Math.random() * sysModules.length)]}... OK`);
+            fastLines.push("[SYS] All modules loaded. Executing GUI switch...");
+            
+            let index = 0;
+            function printSlow() {
+                if (index < slowLines.length) {
+                    const p = document.createElement('p'); p.innerText = `> ${slowLines[index]}`; bootText.appendChild(p); index++;
+                    setTimeout(printSlow, Math.random() * 400 + 200);
+                } else { index = 0; setTimeout(printFast, 500); }
+            }
+            function printFast() {
+                if (index < fastLines.length) {
+                    const p = document.createElement('p'); p.innerText = fastLines[index]; p.style.opacity = '0.7'; bootText.appendChild(p);
+                    if (bootText.children.length > 40) bootText.removeChild(bootText.firstChild);
+                    index++; setTimeout(printFast, 10);
+                } else {
+                    setTimeout(() => {
+                        bootScreen.style.backgroundColor = '#e1c16e'; bootText.style.display = 'none';
+                        setTimeout(() => { bootScreen.remove(); sessionStorage.setItem('aeroBooted', 'true'); }, 50);
+                    }, 300);
+                }
+            }
+            setTimeout(printSlow, 500);
+        }
+        runBootSequence();
+
+        // 2. Печатная машинка для Приветствия
+        function typeTitle(text, subtextHTML) {
+            const el = document.getElementById('welcome-text');
+            el.innerHTML = '';
+            let i = 0;
+            const timer = setInterval(() => {
+                el.innerHTML += text.charAt(i);
+                i++;
+                if (i >= text.length) {
+                    clearInterval(timer);
+                    document.getElementById('welcome-subtext').innerHTML = subtextHTML;
+                    document.getElementById('welcome-subtext').classList.remove('opacity-0');
+                }
+            }, 60); // Скорость печати
+        }
+
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/profile/me');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('nav-profile-btn').innerText = `ПРОФИЛЬ: ${data.username.toUpperCase()}`;
+                    document.getElementById('nav-profile-btn').href = 'profile.html';
+                    
+                    // Запускаем печатную машинку
+                    typeTitle(`С ВОЗВРАЩЕНИЕМ, ${data.username.toUpperCase()}!`, `Авторизация подтверждена. Доступ к защищенным системам Цеха открыт. <br> Твой текущий допуск: <span class="text-yellow-500 font-bold uppercase tracking-widest">ПОДТВЕРЖДЕН</span>`);
+                } else {
+                    typeTitle("ДОБРО ПОЖАЛОВАТЬ В ЦЕХ", "Индустриальный сервер для настоящих инженеров. Проектируй, строй и автоматизируй всё.");
+                }
+            } catch (err) {
+                typeTitle("ДОБРО ПОЖАЛОВАТЬ В ЦЕХ", "Индустриальный сервер для настоящих инженеров. Проектируй, строй и автоматизируй всё.");
+            }
+        }
+
+        // 3. РЕАЛЬНАЯ Телеметрия (твоя оригинальная логика)
+        async function fetchServerStatus() {
+            const serverIP = '5.83.140.251:25634'; 
+            try {
+                const res = await fetch(`https://api.mcsrvstat.us/3/${serverIP}`);
+                const data = await res.json();
+                
+                const statusInd = document.getElementById('real-status-indicator');
+                const playersCount = document.getElementById('real-player-count');
+                const playersBar = document.getElementById('real-player-bar');
+                const motd = document.getElementById('real-server-motd');
+                const playersList = document.getElementById('real-players-list');
+
+                if (data.online) {
+                    statusInd.innerHTML = `<span class="status-dot status-online"></span><span class="crt-text text-xs font-bold text-green-500">ОНЛАЙН</span>`;
+                    playersCount.innerText = `${data.players.online} / ${data.players.max} ИНЖ.`;
+                    playersBar.style.width = `${(data.players.online / data.players.max) * 100}%`;
+                    motd.innerText = '> ' + (data.motd && data.motd.clean ? data.motd.clean[0] : 'СЕРВЕР ФУНКЦИОНИРУЕТ НОРМАЛЬНО');
+
+                    // Реальные 3D головы игроков (Используем mc-heads.net вместо проблемного minotar)
+                    if (data.players.list && data.players.list.length > 0) {
+                        playersList.innerHTML = data.players.list.map(p => `
+                            <div class="bg-black bg-opacity-40 border border-gray-800 rounded p-2 flex items-center gap-2 hover:border-yellow-600 transition-colors cursor-pointer group" onclick="window.location.href='profile.html?user=${p.name || p.uuid}'">
+                                <img src="https://mc-heads.net/avatar/${p.name || p.uuid}/32" class="w-6 h-6 rounded shadow-sm grayscale group-hover:grayscale-0" alt="head">
+                                <span class="text-xs font-bold text-gray-300 group-hover:text-yellow-500">${p.name || p.uuid}</span>
+                            </div>
+                        `).join('');
+                    } else {
+                        playersList.innerHTML = '<p class="text-xs text-gray-500 italic">В шахтах сейчас никого нет.</p>';
+                    }
+                } else {
+                    statusInd.innerHTML = `<span class="status-dot status-offline"></span><span class="crt-text text-xs font-bold text-red-500">ОБЕСТОЧЕН</span>`;
+                    playersCount.innerText = `0 / 0 ИНЖ.`;
+                    playersBar.style.width = `0%`;
+                    motd.innerText = '> ГЛАВНЫЙ РЕАКТОР ОСТАНОВЛЕН ИЛИ НЕДОСТУПЕН.';
+                    playersList.innerHTML = '<p class="text-xs text-red-500 italic">Связь с объектом потеряна.</p>';
+                }
+            } catch (e) {}
+        }
+
+        // Симуляция TPS (для красоты на экране)
+        setInterval(() => {
+            document.getElementById('telemetry-tps').innerText = (19.8 + Math.random() * 0.2).toFixed(1);
+        }, 2000);
+
+        // 4. Остальные функции
+        async function loadNews() {
+            try {
+                const res = await fetch('/api/news');
+                const news = await res.json();
+                const container = document.getElementById('news-container');
+                if (news.length === 0) { container.innerHTML = '<p class="text-xs text-gray-500">Архивы пусты.</p>'; return; }
+                container.innerHTML = news.map(item => `
+                    <div class="bg-black bg-opacity-40 p-4 border border-white border-opacity-5 rounded group hover:border-yellow-600 transition-colors relative overflow-hidden cursor-pointer" onclick="window.location.href='news.html'">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-yellow-600 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="text-[9px] text-yellow-700 font-bold mb-2 uppercase tracking-widest pl-2 border-b border-yellow-900 border-opacity-30 pb-1">ДАТА: ${new Date(item.created_at).toLocaleDateString()}</div>
+                        <h4 class="text-sm font-bold text-yellow-500 mb-2 pl-2 truncate">${item.title}</h4>
+                    </div>
+                `).join('');
+            } catch (err) {}
+        }
+
+        document.getElementById('search-input').addEventListener('input', async (e) => {
+            const val = e.target.value;
+            const resultsDiv = document.getElementById('search-results');
+            if (val.length < 2) { resultsDiv.innerHTML = ''; return; }
+            const res = await fetch(`/api/search?query=${val}`);
+            const users = await res.json();
+            resultsDiv.innerHTML = users.map(u => `
+                <div class="p-2 bg-black bg-opacity-50 border-l-2 border-yellow-600 cursor-pointer hover:bg-yellow-900 hover:bg-opacity-20 flex justify-between items-center text-sm" onclick="window.location.href='profile.html?user=${u.username}'">
+                    <span class="text-gray-200 font-bold">${u.username}</span>
+                    <span class="text-[9px] text-yellow-700 uppercase">${u.custom_rank || 'Инженер'}</span>
+                </div>
+            `).join('');
+        });
+
+        async function checkVPN() {
+            if (sessionStorage.getItem('vpnChecked')) return;
+            try {
+                const res = await fetch('https://ipwho.is/');
+                const data = await res.json();
+                if (data.security && (data.security.vpn || data.security.proxy || data.security.tor)) document.getElementById('vpn-alert').classList.remove('hidden');
+                sessionStorage.setItem('vpnChecked', 'true');
+            } catch (e) {}
+        }
+
+        checkAuth();
+        loadNews();
+        fetchServerStatus(); setInterval(fetchServerStatus, 60000);
+        setTimeout(checkVPN, 2000);
+    </script>
+    
+    <script src="/matrix.js"></script>
+    <script src="/audio.js"></script>
+    <script src="/stanley.js"></script>
+</body>
+</html>
