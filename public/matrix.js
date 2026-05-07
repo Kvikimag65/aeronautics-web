@@ -1,11 +1,12 @@
 // public/matrix.js
 document.addEventListener("DOMContentLoaded", () => {
     const canvas = document.getElementById('matrix-wave');
-    if (!canvas) return; // Если холста нет, скрипт просто спит
+    if (!canvas) return; // Выход, если элемент canvas не найден
     
     const ctx = canvas.getContext('2d');
     let width, height;
 
+    // Функция для изменения размера canvas при изменении окна
     function resize() {
         width = canvas.width = window.innerWidth;
         height = canvas.height = window.innerHeight;
@@ -13,10 +14,11 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener('resize', resize);
     resize();
 
-    const gridSize = 40; 
-    const waveSpeed = 0.002; 
-    const waveLength = 0.03; 
-
+    const gridSize = 40; // Размер ячейки сетки
+    const waveSpeed = 0.002; // Скорость анимации волны
+    const waveLength = 0.03; // Длина волны
+    
+    // Основная функция отрисовки анимации
     function draw() {
         ctx.fillStyle = 'rgba(13, 13, 13, 0.3)';
         ctx.fillRect(0, 0, width, height);
@@ -45,5 +47,5 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(draw);
     }
     
-    draw();
+    draw(); // Запуск анимации
 });

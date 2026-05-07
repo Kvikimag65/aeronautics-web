@@ -77,7 +77,7 @@
 <body class="h-screen flex flex-col relative overflow-hidden">
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
     
-    <!-- НАВИГАЦИЯ -->
+    <!-- Навигационная панель -->
     <nav class="glass-panel border-b border-opacity-30 border-yellow-600 shrink-0 z-20">
         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center relative">
             <div class="text-xl font-bold tracking-tighter uppercase text-yellow-500">Aeronautics <span class="opacity-50 font-mono text-sm">// COMM-CENTER</span></div>
@@ -89,10 +89,10 @@
         </div>
     </nav>
 
-    <!-- ГЛАВНАЯ РАБОЧАЯ ЗОНА: ДВА МОНИТОРА -->
+    <!-- Основная рабочая область с двумя мониторами -->
     <main class="flex-grow flex w-full max-w-7xl mx-auto p-4 gap-6 h-full overflow-hidden z-10 pb-8">
         
-        <!-- ЛЕВЫЙ МОНИТОР: РАДАР (СПИСОК КАНАЛОВ) -->
+        <!-- Левый монитор: Радар (список контактов/групп) -->
         <aside class="w-80 crt-monitor flex flex-col shrink-0">
             <!-- Индикатор питания левого монитора -->
             <div class="absolute -bottom-3 right-6 w-2 h-2 rounded-full bg-red-600 shadow-[0_0_10px_red,0_0_5px_white_inset]"></div>
@@ -104,7 +104,7 @@
                     <div class="animate-pulse">> ОЖИДАНИЕ ПИТАНИЯ...</div>
                 </div>
 
-                <!-- Основной интерфейс радара (скрыт при загрузке) -->
+                <!-- Основной интерфейс радара -->
                 <div id="left-main-screen" class="hidden flex-grow flex flex-col h-full overflow-hidden">
                     <div class="p-3 border-b border-[#222] bg-[#080808] flex justify-between items-center shrink-0">
                         <span class="crt-text text-[11px] font-bold uppercase tracking-widest">> РАДАР ЧАСТОТ</span>
@@ -118,7 +118,7 @@
             </div>
         </aside>
 
-        <!-- ПРАВЫЙ МОНИТОР: ТЕРМИНАЛ (ЧАТ) -->
+        <!-- Правый монитор: Терминал (окно чата) -->
         <section class="flex-grow crt-monitor flex flex-col">
             <!-- Индикатор питания правого монитора -->
             <div class="absolute -bottom-3 right-8 w-2 h-2 rounded-full bg-red-600 shadow-[0_0_10px_red,0_0_5px_white_inset]"></div>
@@ -174,7 +174,7 @@
         </section>
     </main>
 
-    <!-- ПАНЕЛЬ НАСТРОЕК -->
+    <!-- Модальное окно настроек -->
     <div id="settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-[100] flex justify-center items-center">
         <div class="glass-panel p-6 rounded-xl w-96 relative border border-yellow-600">
             <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="absolute top-2 right-4 text-yellow-500 hover:text-red-500 font-bold text-2xl">&times;</button>
@@ -192,9 +192,10 @@
         </div>
     </div>
 
-    <!--(JavaScript) -->
+    <!-- JavaScript логика страницы -->
     <script>
        
+        // Функция для преобразования URL-адресов в кликабельные ссылки
         function linkify(text) {
             if (!text) return '';
             // Регулярное выражение для поиска URL
@@ -202,13 +203,14 @@
             return text.replace(urlPattern, '<a href="$1" target="_blank" class="text-blue-400 underline hover:text-blue-300 cursor-pointer pointer-events-auto relative z-10">$1</a>');
         }
 
-        // Защита от опасных символов (базовая XSS очистка перед выводом)
+        // Функция для экранирования HTML-символов (базовая XSS-защита)
         function escapeHTML(str) {
             if (!str) return '';
             return str.replace(/[&<>'"]/g, 
                 tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])
             );
         }
+        // Глобальные переменные состояния чата
         let currentChatType = null;
         let currentChatUser = null; 
         let currentGroupId = null;
@@ -216,8 +218,10 @@
         let myUsername = null;
         let isConnecting = false; 
         let bootLogsHTML = ""; 
-
+        
+        // Получение имени текущего пользователя
         fetch('/api/profile/me').then(r => r.json()).then(d => myUsername = d.username).catch(()=>{});
+        
 
         // Настройки
         const sendOnEnterCb = document.getElementById('send-on-enter');
@@ -238,6 +242,7 @@
             fontSlider.value = savedFont; fontSizeDisp.innerText = savedFont + 'px'; chatWindow.style.fontSize = savedFont + 'px';
         }
         sendOnEnterCb.addEventListener('change', (e) => localStorage.setItem('sendOnEnter', e.target.checked));
+        // Обработчик изменения размера шрифта
         fontSlider.addEventListener('input', (e) => { const size = e.target.value; fontSizeDisp.innerText = size + 'px'; chatWindow.style.fontSize = size + 'px'; localStorage.setItem('chatFontSizeNum', size); });
 
         msgInput.addEventListener('keydown', (e) => {
@@ -247,9 +252,9 @@
             }
         });
 
-        // ==========================================
-        // АНИМАЦИЯ ВКЛЮЧЕНИЯ ЛЕВОГО МОНИТОРА
-        // ==========================================
+        // Анимация загрузки левого монитора
+        // Отображает последовательность логов, затем показывает основной интерфейс
+        // и загружает контакты
         async function bootLeftMonitor() {
             const bootScreen = document.getElementById('left-boot-screen');
             const mainScreen = document.getElementById('left-main-screen');
@@ -314,9 +319,8 @@
             list.innerHTML = html;
         }
 
-        // ==========================================
-        // ФЕЙКОВАЯ ЗАГРУЗКА ПРАВОГО ТЕРМИНАЛА (ЧАТА)
-        // ==========================================
+        // Инициализация соединения с чатом (персональным или групповым)
+        // Отображает анимацию загрузки и устанавливает активный чат
         async function initiateConnection(type, displayName, idOrUsername) {
             if (isConnecting) return; 
             isConnecting = true;
@@ -376,6 +380,7 @@
             refreshChat();
         }
 
+        // Обновление истории чата
         async function refreshChat() {
             if (!currentChatType || isConnecting) return; 
             
@@ -424,6 +429,7 @@
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
 
+        // Отправка сообщения (текст, файл)
         async function sendMessage() {
             const text = msgInput.value.trim();
             const fileInput = document.getElementById('file-input');
@@ -449,6 +455,7 @@
             msgInput.focus();
         }
 
+        // Отправка стикера
         async function sendSticker(name) {
             if (!currentChatType) return;
             document.getElementById('sticker-panel').classList.add('hidden'); 
@@ -461,19 +468,21 @@
             lastMessageCount = 0; refreshChat();
         }
 
+        // Удаление сообщения
         async function deleteMessage(id) {
             if (!confirm('СТЕРЕТЬ ЛОГ?')) return;
             await fetch(`/api/messages/${id}`, { method: 'DELETE' });
             lastMessageCount = 0; refreshChat();
         }
 
+        // Создание новой группы
         async function createGroup() {
             const name = prompt('Введите позывной нового Радиоузла:');
             if (!name) return;
             const res = await fetch('/api/groups/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
             if (res.ok) loadContacts();
         }
-
+        // Обновление метки файла при выборе
         function updateFileLabel() {
             const file = document.getElementById('file-input').files[0]; const label = document.getElementById('file-label');
             if (file) { label.innerText = `[${file.name}]`; label.classList.remove('hidden'); } else label.classList.add('hidden');
@@ -482,7 +491,7 @@
         // ЗАПУСК СИСТЕМЫ ПРИ ОТКРЫТИИ ПЕЙДЖЕРА
         loadSettings(); 
         
-        // Сначала запускаем анимацию радара, а она уже сама подтянет контакты!
+        // Запуск анимации загрузки левого монитора, которая затем загружает контакты
         bootLeftMonitor(); 
         
         setInterval(refreshChat, 3000); 

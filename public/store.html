@@ -24,7 +24,7 @@
 <body class="min-h-screen flex flex-col">
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
 
-    <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600">
+    <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600"> <!-- Навигационная панель -->
         <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
             <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500 drop-shadow-md">Aeronautics</div>
             <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider items-center">
@@ -37,9 +37,9 @@
         </div>
     </nav>
 
-    <main class="flex-grow max-w-5xl mx-auto w-full p-6 mt-8 flex flex-col gap-8">
-        <!-- ПРЕМИАЛЬНАЯ ПАНЕЛЬ -->
-        <div class="glass-panel w-full animate-fade-in-up border-t-4 border-t-yellow-600 p-8 rounded-xl relative overflow-hidden">
+    <main class="flex-grow max-w-5xl mx-auto w-full p-6 mt-8 flex flex-col gap-8"> <!-- Основное содержимое страницы -->
+        <!-- Панель с сообщением о разработке -->
+        <div class="glass-panel w-full animate-fade-in-up border-t-4 border-t-yellow-600 p-8 rounded-xl relative overflow-hidden"> 
             
             <!-- Декоративные инженерные болты по углам -->
             <div class="absolute top-2 left-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
@@ -68,6 +68,7 @@
     </main>
 
     <script>
+        // Проверка авторизации пользователя и обновление кнопки входа/профиля
         async function checkAuth() {
             try {
                 const response = await fetch('/api/profile');

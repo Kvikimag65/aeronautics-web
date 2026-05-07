@@ -1,6 +1,6 @@
-/* --- ОСНОВНЫЕ ПЕРЕМЕННЫЕ ЦЕХА --- */
+/* Основные переменные для цветовой схемы */
 :root {
-    --copper: #b87333;
+    --copper: #b87333; /* Медный цвет */
     --brass: #e1c16e;
     --dark-metal: #0d0d0d;
     --glow-copper: rgba(184, 115, 51, 0.4);
@@ -15,7 +15,7 @@ body {
     position: relative;
     z-index: 0;
 }
-/* --- ПРЕМИАЛЬНЫЕ ПАНЕЛИ (Glassmorphism) --- */
+/* Стили для панелей с эффектом Glassmorphism */
 .glass-panel {
     background: var(--panel-glass);
     backdrop-filter: blur(15px);
@@ -27,7 +27,7 @@ body {
     padding: 30px;
 }
 
-/* --- СТИЛИ ДЛЯ ЧАТА (messages.html) --- */
+/* Стили для сообщений чата (messages.html) */
 .msg-my {
     background: linear-gradient(135deg, rgba(184, 115, 51, 0.1) 0%, rgba(184, 115, 51, 0.05) 100%);
     border-left: 2px solid var(--copper);
@@ -40,7 +40,7 @@ body {
     clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%, 0 15%);
 }
 
-/* --- АНИМАЦИИ --- */
+/* Анимация пульсации для скелетных загрузчиков */
 @keyframes skeletonPulse {
     0% { background-color: rgba(30, 30, 30, 1); }
     50% { background-color: rgba(60, 40, 30, 0.5); }
@@ -59,32 +59,30 @@ body {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
 }
-/* 1. Заменяем обычную мышку на механический прицел (крестик) */
+/* Замена стандартного курсора на перекрестие */
 body {
     cursor: crosshair; 
 }
 
-/* 2. Курсор над ссылками и кнопками делаем интерактивным */
+/* Изменение курсора для интерактивных элементов */
 a, button, .cursor-pointer, input[type="file"] {
     cursor: pointer;
 }
 
-/* 3. КОСТЮМНЫЙ ТЕКСТОВЫЙ КУРСОР (каретка ввода) */
-/* Терминальные текстовые поля */
+/* Кастомный текстовый курсор для полей ввода */
+/* Стили для текстовых полей терминала */
 input, textarea {
-    /* Меняем цвет мигающей палочки на фирменную латунь */
+    /* Цвет мигающей каретки */
     caret-color: #e1c16e; 
     
-    /* Делаем каретку жирным блоком (работает в Firefox и новых версиях Safari) */
+    /* Форма каретки (блок) */
     caret-shape: block; 
     
-    /* Заменяем мышку на светящийся золотой терминальный прямоугольник при наведении на текст */
+    /* Кастомный курсор при наведении на текстовые поля */
     cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="%23e1c16e" opacity="0.8"/></svg>') 5 10, text;
 }
 
-/* =========================================
-   CRT-МОНИТОР ДЛЯ ЧАТА (ПЕЙДЖЕР)
-   ========================================= */
+/* Стилизация CRT-монитора для чата */
 .crt-chat-box {
     background-color: #050505;
     /* Глубокая тень внутри экрана */
@@ -94,7 +92,7 @@ input, textarea {
     position: relative;
 }
 
-/* Полосы развертки (Scanlines) */
+/* Эффект полос развертки (scanlines) */
 .crt-chat-box::after {
     content: " ";
     display: block;
@@ -106,7 +104,7 @@ input, textarea {
     pointer-events: none; /* Пропускает клики сквозь себя! */
 }
 
-/* Фосфорный текст терминала */
+/* Стилизация текста под фосфорный дисплей терминала */
 .crt-text {
     color: #e1c16e;
     text-shadow: 0 0 4px rgba(225, 193, 110, 0.6);
@@ -114,14 +112,14 @@ input, textarea {
 }
 
 /* Кастомный ретро-ползунок прокрутки для чата */
-.crt-chat-box ::-webkit-scrollbar {
+.crt-chat-box ::-webkit-scrollbar { /* Ширина скроллбара */
     width: 12px;
 }
-.crt-chat-box ::-webkit-scrollbar-track {
+.crt-chat-box ::-webkit-scrollbar-track { /* Фон трека скроллбара */
     background: #0a0a0a;
     border-left: 1px solid #222;
 }
-.crt-chat-box ::-webkit-scrollbar-thumb {
+.crt-chat-box ::-webkit-scrollbar-thumb { /* Стилизация ползунка скроллбара */
     background: rgba(225, 193, 110, 0.4);
     border: 1px solid rgba(225, 193, 110, 0.8);
 }

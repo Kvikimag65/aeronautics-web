@@ -22,7 +22,7 @@
 <body class="min-h-screen flex flex-col scroll-custom">
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
     <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
-    <nav class="glass-panel border-b border-opacity-30 border-yellow-600 sticky top-0 z-50">
+    <nav class="glass-panel border-b border-opacity-30 border-yellow-600 sticky top-0 z-50"> <!-- Навигационная панель -->
         <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
             <div class="text-xl font-bold tracking-tighter uppercase text-yellow-500">Aeronautics // ЗАКАЗЫ</div>
             <div class="flex space-x-6 text-[10px] uppercase tracking-widest items-center">
@@ -34,7 +34,7 @@
     </nav>
 
     <!-- ОСНОВНАЯ ДОСКА -->
-    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8">
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8"> <!-- Основное содержимое страницы -->
         <div class="flex justify-between items-center mb-8 border-b border-yellow-900 border-opacity-30 pb-4">
             <div>
                 <h1 class="text-3xl font-bold text-yellow-500 uppercase tracking-widest">Доска Контрактов</h1>
@@ -45,13 +45,13 @@
             </button>
         </div>
 
-        <!-- СЕТКА ЗАДАЧ -->
-        <div id="contracts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Сетка для отображения контрактов -->
+        <div id="contracts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> <!-- Контейнер для контрактов -->
             <p class="text-xs text-gray-500 italic col-span-full text-center">Загрузка контрактов...</p>
         </div>
     </main>
 
-    <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ЗАКАЗА -->
+    <!-- Модальное окно для создания нового контракта -->
     <div id="create-modal" class="hidden fixed inset-0 bg-black bg-opacity-80 z-[100] flex justify-center items-center backdrop-blur-sm">
         <div class="glass-panel p-8 rounded-xl w-[500px] relative border border-yellow-600 shadow-2xl">
             <button onclick="document.getElementById('create-modal').classList.add('hidden')" class="absolute top-4 right-4 text-yellow-500 hover:text-red-500 font-bold text-2xl">&times;</button>
@@ -75,11 +75,11 @@
         </div>
     </div>
 
-    <!-- ДВИГАТЕЛЬ (JavaScript) -->
+    <!-- JavaScript логика страницы -->
     <script>
         let myUsername = null;
-
-        // 1. Узнаем, кто мы, чтобы правильно показывать кнопки
+        
+        // Инициализация: получение имени текущего пользователя и загрузка контрактов
         async function init() {
             try {
                 // ИСПРАВЛЕНО: убрали /me, теперь адрес правильный
@@ -91,11 +91,11 @@
             } catch (err) { 
                 console.error("Сбой идентификации, но продолжаем работу"); 
             }
-            
-            // Загружаем контракты В ЛЮБОМ СЛУЧАЕ, даже если профиль не прочитался
+            // Загрузка контрактов
             loadContracts();
         }
-        // 2. Загрузка доски
+        
+        // Загрузка и отображение списка контрактов
         async function loadContracts() {
             const res = await fetch('/api/contracts');
             const contracts = await res.json();
@@ -109,7 +109,7 @@
             grid.innerHTML = contracts.map(c => {
                 let statusHtml = '';
                 let actionBtn = '';
-
+                
                 // Оформление статусов и кнопок
                 if (c.status === 'open') {
                     statusHtml = `<span class="bg-green-900 bg-opacity-30 text-green-500 border border-green-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">Свободен</span>`;
@@ -147,8 +147,8 @@
                 `;
             }).join('');
         }
-
-        // 3. Отправка формы создания
+        
+        // Обработчик отправки формы создания контракта
         document.getElementById('create-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = document.getElementById('c-title').value;
@@ -167,22 +167,22 @@
                 loadContracts();
             } else alert('Ошибка сервера при создании.');
         });
-
-        // 4. Принять заказ
+        
+        // Функция для принятия контракта
         async function takeContract(id) {
             if (!confirm('Вы уверены, что хотите взять этот заказ? Отменить будет нельзя.')) return;
             await fetch(`/api/contracts/${id}/take`, { method: 'PUT' });
             loadContracts();
         }
-
-        // 5. Завершить заказ
+        
+        // Функция для завершения контракта
         async function completeContract(id) {
             if (!confirm('Подтверждаете выполнение всех условий технического задания?')) return;
             await fetch(`/api/contracts/${id}/complete`, { method: 'PUT' });
             loadContracts();
         }
-
-        // Старт двигателя
+        
+        // Запуск инициализации страницы
         init();
         
     </script>

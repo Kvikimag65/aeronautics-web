@@ -1,22 +1,23 @@
 // public/audio.js
 
+// Объявление и инициализация звуковых объектов
 const soundKeystroke = new Audio('/sounds/soft-soft-keystroke.mp3');
 const soundAction = new Audio('/sounds/button-click-double-noisy-close-muted.mp3');
 const soundRadio = new Audio('/sounds/walkie-talkie-noise.mp3');
 
-// Настраиваем громкость
+// Настройка громкости для каждого звука
 soundKeystroke.volume = 0.4; // Клавиатура потише, чтобы не раздражала при долгой печати
 soundAction.volume = 0.6;
 soundRadio.volume = 0.3;
 
+// Проверка состояния заглушения звуков
 function isMuted() {
     return localStorage.getItem('aero_sounds_muted') === 'true';
 }
-// Добавь это к остальным звукам в начале файла audio.js:
 const soundNotify = new Audio('/sounds/notify.mp3');
 soundNotify.volume = 0.2; // 0.2 - это очень тихо, самое то для уведомлений
 
-// И добавь функцию воспроизведения:
+// Функция для воспроизведения звука уведомления
 window.playNotifySound = function() {
     if (isMuted()) return;
     soundNotify.currentTime = 0;
@@ -24,7 +25,7 @@ window.playNotifySound = function() {
 }
 
 // 1. Звук печатания на клавиатуре (создаем клоны, чтобы звуки могли накладываться при быстрой печати)
-function playKeystroke() {
+function playKeystroke() { // Воспроизводит звук нажатия клавиши
     if (isMuted()) return;
     let clone = soundKeystroke.cloneNode();
     // Немного меняем громкость каждой клавиши для реалистичности
@@ -32,21 +33,20 @@ function playKeystroke() {
     clone.play().catch(()=>{});
 }
 
-// 2. Звук нажатия механической кнопки
-function playActionSound() {
+function playActionSound() { // Воспроизводит звук действия (нажатия кнопки)
     if (isMuted()) return;
     soundAction.currentTime = 0;
     soundAction.play().catch(()=>{});
 }
 
-// 3. Звук статического шума рации
-function playRadioSound() {
+function playRadioSound() { // Воспроизводит звук радио
     if (isMuted()) return;
     soundRadio.currentTime = 0;
     soundRadio.play().catch(()=>{});
 }
 
-// Управление тумблером из профиля
+// Переключение состояния звуков (вкл/выкл)
+// Сохраняет состояние в localStorage и обновляет кнопку
 window.toggleSounds = function() {
     const muted = isMuted();
     localStorage.setItem('aero_sounds_muted', !muted);
@@ -55,7 +55,7 @@ window.toggleSounds = function() {
     updateMuteButton();
 }
 
-// Перерисовка кнопки
+// Обновление внешнего вида кнопки "Звук" в зависимости от состояния
 function updateMuteButton() {
     const btn = document.getElementById('mute-btn');
     if (!btn) return;
@@ -71,16 +71,17 @@ function updateMuteButton() {
     }
 }
 
+// Обработчики событий после загрузки DOM
 document.addEventListener("DOMContentLoaded", () => {
     updateMuteButton();
 
-    // Озвучиваем все кнопки тяжелым щелчком
+    // Добавление звука действия ко всем кнопкам
     const buttons = document.querySelectorAll('button:not(#mute-btn)');
     buttons.forEach(button => {
         button.addEventListener('click', playActionSound);
     });
 
-    // Озвучиваем ссылки (Рация для пейджера, тяжелый щелчок для остальных)
+    // Добавление звуков к ссылкам (рация для сообщений, действие для остальных)
     const links = document.querySelectorAll('a');
     links.forEach(link => {
         link.addEventListener('click', () => {
@@ -89,8 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // ОЗВУЧИВАЕМ ПЕЧАТЬ ТЕКСТА
-    // Ищем все текстовые поля (input) и большие окна для текста (textarea)
+    // Добавление звука печати к текстовым полям и текстовым областям
     const inputs = document.querySelectorAll('input, textarea');
     inputs.forEach(input => {
         input.addEventListener('keydown', (e) => {

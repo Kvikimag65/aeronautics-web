@@ -22,7 +22,7 @@
 <body class="min-h-screen flex flex-col">
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
     <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center"> <!-- Навигационная панель -->
             <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500 drop-shadow-md">Aeronautics</div>
             <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider items-center">
                 <a href="index.html" class="hover:text-yellow-400 transition-colors">Главная</a>
@@ -34,7 +34,7 @@
         </div>
     </nav>
 
-    <main class="flex-grow max-w-4xl mx-auto w-full p-6 mt-8">
+    <main class="flex-grow max-w-4xl mx-auto w-full p-6 mt-8"> <!-- Основное содержимое страницы -->
         
         <div class="flex justify-between items-end mb-8 border-b border-gray-800 pb-4">
             <h1 class="text-4xl md:text-5xl uppercase">Официальные сводки</h1>
@@ -48,7 +48,7 @@
     </main>
 
     <script>
-        // Проверка авторизации для шапки
+        // Проверка авторизации пользователя и обновление кнопки входа/профиля
         async function checkAuth() {
             try {
                 const response = await fetch('/api/profile');
@@ -62,8 +62,8 @@
                 }
             } catch (err) {}
         }
-
-        // Загрузка и рендер новостей
+        
+        // Загрузка и отображение новостей
         async function loadNews() {
             try {
                 const res = await fetch('/api/news');
@@ -77,7 +77,7 @@
                     container.innerHTML = '<p class="text-gray-500 italic">Сводок пока нет. В цеху тишина.</p>';
                     return;
                 }
-
+                
                 // Строим карточки новостей
                 news.forEach(item => {
                     const card = document.createElement('div');
@@ -99,11 +99,11 @@
                     container.appendChild(card);
                 });
             } catch (e) {
-                document.getElementById('news-container').innerHTML = '<p class="text-red-500 text-sm">Ошибка приема сигнала. Архив недоступен.</p>';
+                document.getElementById('news-container').innerHTML = '<p class="text-red-500 text-sm">Ошибка приема сигнала. Архив недоступен.</p>'; // Сообщение об ошибке загрузки
             }
         }
-
-        // Логика разворачивания текста
+        
+        // Переключение видимости полного текста новости
         function toggleNews(id) {
             const textDiv = document.getElementById(`full-text-${id}`);
             const btn = document.getElementById(`btn-${id}`);

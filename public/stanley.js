@@ -1,5 +1,5 @@
 // public/stanley.js
-
+// Цитаты Стэнли для обычного взаимодействия
 const normalQuotes = [
     "ЭХ вот бы поспать",
     "ТПС в норме. Скука.",
@@ -9,6 +9,7 @@ const normalQuotes = [
     "терминал как женщина, такой же непонятный"
 ];
 
+// Цитаты Стэнли для раздраженного состояния
 const annoyedQuotes = [
     "Руки убрал",
     "Слушай, у меня регламент. Хватит тыкать курсором.",
@@ -16,13 +17,15 @@ const annoyedQuotes = [
     "Последнее предупреждение."
 ];
 
-let pokeCount = 0;       
-let isAngry = false;     
-let speechTimeout;       
-let typeInterval;        
-let unreadCount = 0; 
-let patienceTimeout; // НОВЫЙ МОДУЛЬ ТЕРПЕНИЯ
+// Переменные состояния Стэнли
+let pokeCount = 0; // Счетчик "тычков"
+let isAngry = false; // Флаг раздражения
+let speechTimeout; // Таймаут для скрытия диалога
+let typeInterval; // Интервал для эффекта печатания
+let unreadCount = 0; // Счетчик непрочитанных уведомлений
+let patienceTimeout; // Таймаут для сброса счетчика "тычков"
 
+// Внедрение HTML-структуры Стэнли в DOM
 function injectStanley() {
     const style = document.createElement('style');
     style.innerHTML = `
@@ -59,6 +62,7 @@ function injectStanley() {
     document.body.insertAdjacentHTML('beforeend', stanleyHTML);
 }
 
+// Эффект печатания текста в диалоге Стэнли
 function typeWriterEffect(element, htmlString, speed, callback) {
     clearInterval(typeInterval);
     element.innerHTML = "";
@@ -91,6 +95,7 @@ function typeWriterEffect(element, htmlString, speed, callback) {
     }, 25);
 }
 
+// Функция, заставляющая Стэнли "говорить"
 function stanleySay(text, duration = 6000, type = 'normal') {
     const dialogue = document.getElementById('stanley-dialogue');
     const textEl = document.getElementById('stanley-text');
@@ -142,6 +147,7 @@ function stanleySay(text, duration = 6000, type = 'normal') {
     });
 }
 
+// Функция для отображения уведомлений от Стэнли
 window.stanleyNotify = function(message) {
     unreadCount++;
     const badge = document.getElementById('stanley-badge');
@@ -151,6 +157,7 @@ window.stanleyNotify = function(message) {
     stanleySay(alertText, 8000, 'notify');
 };
 
+// Обработчик "тычков" по Стэнли
 function pokeStanley() {
     if (isAngry) return;
     if (unreadCount > 0) {
@@ -161,7 +168,7 @@ function pokeStanley() {
         stanleySay("Журнал уведомлений очищен. Что-то еще?", 4000);
         return;
     }
-    
+    // Увеличение счетчика тычков
     pokeCount++;
     document.getElementById('stanley-avatar-container').classList.remove('stanley-shake');
     void document.getElementById('stanley-avatar-container').offsetWidth; 
@@ -184,6 +191,7 @@ function pokeStanley() {
     }
 }
 
+// Приветствие пользователя при загрузке страницы
 async function greetUser() {
     try {
         const res = await fetch('/api/profile/me');
@@ -198,6 +206,7 @@ async function greetUser() {
     }
 }
 
+// Запуск сканера для проверки новых сообщений
 async function startStanleyScanner() {
     setInterval(async () => {
         try {
@@ -215,6 +224,7 @@ async function startStanleyScanner() {
     }, 10000); 
 }
 
+// Инициализация Стэнли при загрузке DOM
 document.addEventListener("DOMContentLoaded", () => {
     injectStanley();
     greetUser();

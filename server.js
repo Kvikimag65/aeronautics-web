@@ -1,3 +1,4 @@
+// Загрузка переменных окружения из файла .env
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
@@ -7,10 +8,10 @@ const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
 
-// --- 🛡️ НОВЫЕ МОДУЛИ БЕЗОПАСНОСТИ ---
+// Модули безопасности
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const xss = require('xss'); // Очиститель от вирусных скриптов
+const xss = require('xss'); // Модуль для очистки от XSS-атак
 
 const uploadDir = path.join(__dirname, 'public', 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
@@ -28,13 +29,13 @@ const upload = multer({ storage: storage, limits: { fileSize: 50 * 1024 * 1024 }
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// --- 🛡️ НАСТРОЙКА БРОНИ (HELMET) ---
-// Отключаем CSP, чтобы работали 3D-скины и Tailwind из сторонних источников
+// Настройка Helmet для защиты HTTP-заголовков. CSP отключен для совместимости с внешними ресурсами.
 app.use(helmet({ contentSecurityPolicy: false }));
 
-// --- 🛡️ ЗАЩИТА ОТ СПАМА И DDOS (RATE LIMIT) ---
-// Общий лимит для всех API (максимум 300 запросов за 15 минут с одного IP)
+// Настройка Rate Limit для защиты от спама и DDoS.
+// Общий лимит запросов для всех API-маршрутов.
 const apiLimiter = rateLimit({
+    // Окно времени для лимита (15 минут)
     windowMs: 15 * 60 * 1000, 
     max: 300, 
     message: { error: 'Обнаружена подозрительная активность. Доступ к терминалу временно заблокирован.' }
@@ -47,11 +48,14 @@ const loginLimiter = rateLimit({
     message: { error: 'Слишком много попыток входа. Система безопасности заблокировала ваш IP на 15 минут.' }
 });
 
+// Парсинг JSON-тела запросов
 app.use(express.json());
+// Отдача статических файлов из папки 'public'
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Настройка сессий
 app.use(session({
-    // 🛡️ Секретный ключ теперь берется из .env, а если его нет - используется сложный
+    // Секретный ключ для подписи идентификатора сессии, берется из .env или используется значение по умолчанию
     secret: process.env.SESSION_SECRET || 'Aeronautics-Super-Secr3t-Key-9988!',
     resave: false,
     saveUninitialized: false,
@@ -68,6 +72,7 @@ const pool = mysql.createPool({
     queueLimit: 0
 });
 
+// Функция для верификации паролей AuthMe (использует SHA256 с солью)
 function verifyAuthMePassword(password, dbHashRaw) {
     if (!dbHashRaw || !dbHashRaw.startsWith('$SHA$')) return false;
     const parts = dbHashRaw.split('$');
@@ -79,12 +84,12 @@ function verifyAuthMePassword(password, dbHashRaw) {
     return finalHash === trueHash;
 }
 
-// Применяем лимитаторы
+// Применение лимитов к API-маршрутам
 app.use('/api/', apiLimiter);
 app.use('/api/login', loginLimiter);
 
-// --- API МАРШРУТЫ ---
-
+// API-маршрут для входа пользователя
+// Принимает никнейм и пароль, верифицирует их и создает сессию
 app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) return res.status(400).json({ error: 'Введите никнейм и пароль' });
@@ -108,12 +113,15 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
+// API-маршрут для выхода пользователя
+// Уничтожает сессию и очищает куки
 app.post('/api/logout', (req, res) => {
     req.session.destroy();
     res.clearCookie('connect.sid');
     res.json({ success: true });
 });
 
+// API-маршрут для получения информации о текущем залогиненном пользователе
 app.get('/api/profile/me', (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Not logged in' });
     res.json({ username: req.session.username });
@@ -141,7 +149,8 @@ app.get('/api/profile', async (req, res) => {
         });
     } catch (err) { res.status(500).json({ error: 'Ошибка сервера' }); }
 });
-// Сохранение социальных сетей
+
+// API-маршрут для сохранения ссылок на социальные сети пользователя
 app.post('/api/profile/socials', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { discord, github, telegram, tiktok } = req.body;
@@ -157,13 +166,15 @@ app.post('/api/profile/socials', async (req, res) => {
     }
 });
 
+// API-маршрут для получения новостей
 app.get('/api/news', async (req, res) => {
     try {
         const [news] = await pool.execute('SELECT * FROM news ORDER BY id DESC');
         res.json(news);
     } catch (err) { res.status(500).json({ error: 'Сбой загрузки' }); }
 });
-
+ 
+// API-маршрут для поиска пользователей по никнейму
 app.get('/api/search', async (req, res) => {
     const { query } = req.query;
     if (!query || query.length < 2) return res.json([]);
@@ -184,12 +195,11 @@ app.get('/api/comments/:username', async (req, res) => {
         res.json(rows);
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки записей' }); }
 });
-
+// API-маршрут для добавления комментария к профилю пользователя
 app.post('/api/comments', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { targetUsername, text } = req.body;
-    
-    // ОЧИСТКА ОТ XSS
+    // Очистка текста комментария от XSS-атак
     const safeText = xss(text);
 
     try {
@@ -201,6 +211,7 @@ app.post('/api/comments', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка записи в журнал' }); }
 });
 
+// API-маршрут для получения публичной информации о профиле другого пользователя
 app.get('/api/user/:username', async (req, res) => {
     try {
         const query = `
@@ -223,7 +234,7 @@ app.get('/api/user/:username', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка сервера' }); }
 });
 
-// === ДРУЗЬЯ ===
+// API-маршрут для отправки запроса на добавление в друзья
 app.post('/api/friends/request', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { targetUsername } = req.body;
@@ -246,6 +257,7 @@ app.post('/api/friends/request', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой системы связи' }); }
 });
 
+// API-маршрут для проверки статуса дружбы между текущим пользователем и другим пользователем
 app.get('/api/friends/status/:username', async (req, res) => {
     if (!req.session.userId) return res.json({ status: 'none' });
     try {
@@ -260,6 +272,7 @@ app.get('/api/friends/status/:username', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка БД' }); }
 });
 
+// API-маршрут для получения списка друзей текущего пользователя
 app.get('/api/friends/list', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Нет доступа' });
     try {
@@ -273,8 +286,7 @@ app.get('/api/friends/list', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки контактов' }); }
 });
 
-// === СООБЩЕНИЯ ===
-// Получение последнего входящего сообщения для сканера уведомлений
+// API-маршрут для получения последнего входящего сообщения (для уведомлений)
 app.get('/api/messages/latest', async (req, res) => {
     if (!req.session.userId) return res.json(null);
     try {
@@ -297,11 +309,11 @@ app.get('/api/messages/latest', async (req, res) => {
     }
 });
 
+// API-маршрут для отправки личного сообщения, возможно с файлом
 app.post('/api/messages/send', upload.single('file'), async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { receiverUsername, text } = req.body;
-    
-    // 🛡️ ОЧИСТКА ОТ XSS
+    // Очистка текста сообщения от XSS-атак
     const safeText = text ? xss(text) : '';
 
     try {
@@ -321,6 +333,7 @@ app.post('/api/messages/send', upload.single('file'), async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка отправки сигнала' }); }
 });
 
+// API-маршрут для получения истории личных сообщений с другим пользователем
 app.get('/api/messages/history/:username', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Нет доступа' });
     try {
@@ -336,6 +349,7 @@ app.get('/api/messages/history/:username', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки архива' }); }
 });
 
+// API-маршрут для удаления личного сообщения
 app.delete('/api/messages/:id', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Доступ закрыт' });
     try {
@@ -346,7 +360,7 @@ app.delete('/api/messages/:id', async (req, res) => {
 
 app.put('/api/messages/:id', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Доступ закрыт' });
-    // 🛡️ ОЧИСТКА ОТ XSS
+    // Очистка нового текста сообщения от XSS-атак
     const safeText = req.body.newText ? xss(req.body.newText) : '';
     try {
         await pool.execute('UPDATE direct_messages SET message_text = ? WHERE id = ? AND sender_id = ?', 
@@ -355,6 +369,7 @@ app.put('/api/messages/:id', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой БД' }); }
 });
 
+// API-маршрут для отправки стикера в личном сообщении
 app.post('/api/messages/sticker', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -366,7 +381,7 @@ app.post('/api/messages/sticker', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой отправки' }); }
 });
 
-// === ГРУППЫ ===
+// API-маршрут для создания новой группы чата
 app.post('/api/groups/create', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const name = req.body.name ? xss(req.body.name) : '';
@@ -378,6 +393,7 @@ app.post('/api/groups/create', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка создания радиоузла' }); }
 });
 
+// API-маршрут для получения списка групп, в которых состоит текущий пользователь
 app.get('/api/groups/list', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -386,6 +402,7 @@ app.get('/api/groups/list', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки узлов' }); }
 });
 
+// API-маршрут для добавления пользователя в группу
 app.post('/api/groups/add', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -396,9 +413,9 @@ app.post('/api/groups/add', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка вербовки' }); }
 });
 
+// API-маршрут для отправки сообщения в группу, возможно с файлом или стикером
 app.post('/api/groups/send', upload.single('file'), async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
-    // 🛡️ ОЧИСТКА ОТ XSS
     const safeText = req.body.text ? xss(req.body.text) : '';
     let fileUrl = null, fileType = null;
     if (req.file) {
@@ -417,6 +434,7 @@ app.post('/api/groups/send', upload.single('file'), async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой передачи сигнала' }); }
 });
 
+// API-маршрут для получения истории сообщений группы
 app.get('/api/groups/history/:groupId', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -425,7 +443,7 @@ app.get('/api/groups/history/:groupId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой чтения архива' }); }
 });
 
-// === КОНТРАКТЫ ===
+// API-маршрут для получения списка контрактов
 app.get('/api/contracts', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -434,9 +452,10 @@ app.get('/api/contracts', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка чтения доски' }); }
 });
 
+// API-маршрут для создания нового контракта
 app.post('/api/contracts/create', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
-    // 🛡️ ОЧИСТКА ОТ XSS
+    // Очистка полей контракта от XSS-атак
     const safeTitle = xss(req.body.title);
     const safeDesc = xss(req.body.description);
     const safeReward = req.body.reward ? xss(req.body.reward) : 'Уважение Цеха';
@@ -450,6 +469,7 @@ app.post('/api/contracts/create', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой публикации контракта' }); }
 });
 
+// API-маршрут для принятия контракта
 app.put('/api/contracts/:id/take', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -459,6 +479,7 @@ app.put('/api/contracts/:id/take', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой принятия контракта' }); }
 });
 
+// API-маршрут для завершения контракта
 app.put('/api/contracts/:id/complete', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -468,6 +489,7 @@ app.put('/api/contracts/:id/complete', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой закрытия контракта' }); }
 });
 
+// Запуск сервера Express
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Aeronautics] Бронированный инженерный пульт запущен на порту ${PORT} (0.0.0.0)`);
 });
