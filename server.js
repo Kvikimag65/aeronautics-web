@@ -33,15 +33,12 @@ const PORT = process.env.PORT || 8080;
 app.use(helmet({ contentSecurityPolicy: false }));
 
 // Настройка Rate Limit для защиты от спама и DDoS.
-// Общий лимит запросов для всех API-маршрутов.
 const apiLimiter = rateLimit({
-    // Окно времени для лимита (15 минут)
     windowMs: 15 * 60 * 1000, 
     max: 300, 
     message: { error: 'Обнаружена подозрительная активность. Доступ к терминалу временно заблокирован.' }
 });
 
-// Жесткий лимит для входа (защита от подбора паролей - 10 попыток за 15 минут)
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
@@ -50,12 +47,13 @@ const loginLimiter = rateLimit({
 
 // Парсинг JSON-тела запросов
 app.use(express.json());
+// ПРАВКА 1: Учим сервер понимать данные из HTML-форм (URL-encoded)
+app.use(express.urlencoded({ extended: true }));
 // Отдача статических файлов из папки 'public'
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Настройка сессий
 app.use(session({
-    // Секретный ключ для подписи идентификатора сессии, берется из .env или используется значение по умолчанию
     secret: process.env.SESSION_SECRET || 'Aeronautics-Super-Secr3t-Key-9988!',
     resave: false,
     saveUninitialized: false,
@@ -89,7 +87,6 @@ app.use('/api/', apiLimiter);
 app.use('/api/login', loginLimiter);
 
 // API-маршрут для входа пользователя
-// Принимает никнейм и пароль, верифицирует их и создает сессию
 app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) return res.status(400).json({ error: 'Введите никнейм и пароль' });
@@ -114,7 +111,6 @@ app.post('/api/login', async (req, res) => {
 });
 
 // API-маршрут для выхода пользователя
-// Уничтожает сессию и очищает куки
 app.post('/api/logout', (req, res) => {
     req.session.destroy();
     res.clearCookie('connect.sid');
@@ -195,11 +191,11 @@ app.get('/api/comments/:username', async (req, res) => {
         res.json(rows);
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки записей' }); }
 });
+
 // API-маршрут для добавления комментария к профилю пользователя
 app.post('/api/comments', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { targetUsername, text } = req.body;
-    // Очистка текста комментария от XSS-атак
     const safeText = xss(text);
 
     try {
@@ -257,7 +253,7 @@ app.post('/api/friends/request', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой системы связи' }); }
 });
 
-// API-маршрут для проверки статуса дружбы между текущим пользователем и другим пользователем
+// API-маршрут для проверки статуса дружбы
 app.get('/api/friends/status/:username', async (req, res) => {
     if (!req.session.userId) return res.json({ status: 'none' });
     try {
@@ -272,7 +268,7 @@ app.get('/api/friends/status/:username', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка БД' }); }
 });
 
-// API-маршрут для получения списка друзей текущего пользователя
+// API-маршрут для получения списка друзей
 app.get('/api/friends/list', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Нет доступа' });
     try {
@@ -286,7 +282,7 @@ app.get('/api/friends/list', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки контактов' }); }
 });
 
-// API-маршрут для получения последнего входящего сообщения (для уведомлений)
+// API-маршрут для уведомлений
 app.get('/api/messages/latest', async (req, res) => {
     if (!req.session.userId) return res.json(null);
     try {
@@ -309,11 +305,34 @@ app.get('/api/messages/latest', async (req, res) => {
     }
 });
 
-// API-маршрут для отправки личного сообщения, возможно с файлом
+// --- ДОСКА ПОЧЕТА (Топ инженеров) ---
+app.get('/api/leaderboard', async (req, res) => {
+    try {
+        const query = `
+            SELECT a.username, a.reputation, s.playtime 
+            FROM authme a 
+            LEFT JOIN player_stats s ON a.username = s.username 
+            ORDER BY s.playtime DESC 
+            LIMIT 5
+        `;
+        const [rows] = await pool.execute(query);
+        
+        const leaderboard = rows.map(u => ({
+            username: u.username,
+            reputation: u.reputation || 0,
+            hours: Math.floor((u.playtime || 0) / 3600)
+        }));
+        
+        res.json(leaderboard);
+    } catch (err) { 
+        res.status(500).json({ error: 'Ошибка базы данных' }); 
+    }
+});
+
+// API-маршрут для отправки личного сообщения
 app.post('/api/messages/send', upload.single('file'), async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { receiverUsername, text } = req.body;
-    // Очистка текста сообщения от XSS-атак
     const safeText = text ? xss(text) : '';
 
     try {
@@ -333,7 +352,6 @@ app.post('/api/messages/send', upload.single('file'), async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка отправки сигнала' }); }
 });
 
-// API-маршрут для получения истории личных сообщений с другим пользователем
 app.get('/api/messages/history/:username', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Нет доступа' });
     try {
@@ -349,7 +367,6 @@ app.get('/api/messages/history/:username', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки архива' }); }
 });
 
-// API-маршрут для удаления личного сообщения
 app.delete('/api/messages/:id', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Доступ закрыт' });
     try {
@@ -360,7 +377,6 @@ app.delete('/api/messages/:id', async (req, res) => {
 
 app.put('/api/messages/:id', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Доступ закрыт' });
-    // Очистка нового текста сообщения от XSS-атак
     const safeText = req.body.newText ? xss(req.body.newText) : '';
     try {
         await pool.execute('UPDATE direct_messages SET message_text = ? WHERE id = ? AND sender_id = ?', 
@@ -369,7 +385,6 @@ app.put('/api/messages/:id', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой БД' }); }
 });
 
-// API-маршрут для отправки стикера в личном сообщении
 app.post('/api/messages/sticker', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -381,7 +396,6 @@ app.post('/api/messages/sticker', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой отправки' }); }
 });
 
-// API-маршрут для создания новой группы чата
 app.post('/api/groups/create', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const name = req.body.name ? xss(req.body.name) : '';
@@ -393,7 +407,6 @@ app.post('/api/groups/create', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка создания радиоузла' }); }
 });
 
-// API-маршрут для получения списка групп, в которых состоит текущий пользователь
 app.get('/api/groups/list', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -402,7 +415,6 @@ app.get('/api/groups/list', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка загрузки узлов' }); }
 });
 
-// API-маршрут для добавления пользователя в группу
 app.post('/api/groups/add', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -413,7 +425,6 @@ app.post('/api/groups/add', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка вербовки' }); }
 });
 
-// API-маршрут для отправки сообщения в группу, возможно с файлом или стикером
 app.post('/api/groups/send', upload.single('file'), async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const safeText = req.body.text ? xss(req.body.text) : '';
@@ -434,7 +445,6 @@ app.post('/api/groups/send', upload.single('file'), async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой передачи сигнала' }); }
 });
 
-// API-маршрут для получения истории сообщений группы
 app.get('/api/groups/history/:groupId', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -443,7 +453,6 @@ app.get('/api/groups/history/:groupId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой чтения архива' }); }
 });
 
-// API-маршрут для получения списка контрактов
 app.get('/api/contracts', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -452,10 +461,11 @@ app.get('/api/contracts', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка чтения доски' }); }
 });
 
-// API-маршрут для создания нового контракта
-app.post('/api/contracts/create', async (req, res) => {
+// ПРАВКА 2: Добавлено upload.none() для парсинга FormData без файлов
+app.post('/api/contracts/create', upload.none(), async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
-    // Очистка полей контракта от XSS-атак
+    
+    // Теперь req.body.title точно существует!
     const safeTitle = xss(req.body.title);
     const safeDesc = xss(req.body.description);
     const safeReward = req.body.reward ? xss(req.body.reward) : 'Уважение Цеха';
@@ -469,7 +479,6 @@ app.post('/api/contracts/create', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой публикации контракта' }); }
 });
 
-// API-маршрут для принятия контракта
 app.put('/api/contracts/:id/take', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
@@ -479,17 +488,91 @@ app.put('/api/contracts/:id/take', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой принятия контракта' }); }
 });
 
-// API-маршрут для завершения контракта
-app.put('/api/contracts/:id/complete', async (req, res) => {
+// 1. Исполнитель отправляет контракт НА ПРОВЕРКУ
+app.put('/api/contracts/:id/review', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
         const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
-        await pool.execute('UPDATE contracts SET status = "completed" WHERE id = ? AND (assignee_name = ? OR creator_name = ?)', [req.params.id, users[0].username, users[0].username]);
+        // Только исполнитель может отправить на проверку
+        await pool.execute('UPDATE contracts SET status = "review" WHERE id = ? AND assignee_name = ? AND status = "in_progress"', [req.params.id, users[0].username]);
         res.json({ success: true });
-    } catch (err) { res.status(500).json({ error: 'Сбой закрытия контракта' }); }
+    } catch (err) { res.status(500).json({ error: 'Сбой отправки на проверку' }); }
+});
+
+// 2. Заказчик ПРИНИМАЕТ работу (+1 к репутации исполнителя)
+app.put('/api/contracts/:id/approve', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    try {
+        const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
+        // Проверяем, что кликает именно заказчик
+        const [contract] = await pool.execute('SELECT assignee_name FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, users[0].username]);
+        
+        if (contract.length > 0) {
+            const assignee = contract[0].assignee_name;
+            // Закрываем контракт
+            await pool.execute('UPDATE contracts SET status = "completed" WHERE id = ?', [req.params.id]);
+            // Начисляем репутацию исполнителю!
+            await pool.execute('UPDATE authme SET reputation = reputation + 1 WHERE username = ?', [assignee]);
+            res.json({ success: true });
+        } else {
+            res.status(403).json({ error: 'Нет прав или неверный статус' });
+        }
+    } catch (err) { res.status(500).json({ error: 'Сбой принятия контракта' }); }
+});
+
+// 3. Заказчик ОТКЛОНЯЕТ работу (-1 к репутации, возврат в работу)
+app.put('/api/contracts/:id/reject', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    try {
+        const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
+        const [contract] = await pool.execute('SELECT assignee_name FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, users[0].username]);
+        
+        if (contract.length > 0) {
+            const assignee = contract[0].assignee_name;
+            // Возвращаем статус "В работе" (или можно сделать "open", чтобы отдать другому)
+            await pool.execute('UPDATE contracts SET status = "in_progress" WHERE id = ?', [req.params.id]);
+            // Снимаем репутацию за плохую работу!
+            await pool.execute('UPDATE authme SET reputation = reputation - 1 WHERE username = ?', [assignee]);
+            res.json({ success: true });
+        } else {
+            res.status(403).json({ error: 'Нет прав или неверный статус' });
+        }
+    } catch (err) { res.status(500).json({ error: 'Сбой отклонения контракта' }); }
 });
 
 // Запуск сервера Express
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Aeronautics] Бронированный инженерный пульт запущен на порту ${PORT} (0.0.0.0)`);
+});
+// --- ЭНДПОИНТЫ ДЛЯ ИГРОВОГО ТЕРМИНАЛА ---
+
+// 1. Получение последних 5 сообщений для конкретного пользователя (без сессии)
+app.get('/api/ingame/messages/:username', async (req, res) => {
+    const targetUser = req.params.username;
+    try {
+        // Берем последние 5 сообщений, где пользователь отправитель или получатель
+        const [msgs] = await pool.execute(
+            'SELECT sender_name, message_text, created_at FROM messages WHERE receiver_name = ? OR sender_name = ? ORDER BY created_at DESC LIMIT 5',
+            [targetUser, targetUser]
+        );
+        res.json(msgs.reverse()); // Возвращаем в хронологическом порядке
+    } catch (err) {
+        res.status(500).json({ error: 'Ошибка базы данных' });
+    }
+});
+
+// 2. Отправка сообщения из игры (упрощенная)
+app.post('/api/ingame/send', express.json(), async (req, res) => {
+    const { sender, receiver, text } = req.body;
+    if (!sender || !receiver || !text) return res.status(400).json({ error: 'Данные не полны' });
+    
+    try {
+        await pool.execute(
+            'INSERT INTO messages (sender_name, receiver_name, message_text) VALUES (?, ?, ?)',
+            [sender, receiver, text]
+        );
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: 'Ошибка отправки' });
+    }
 });

@@ -3,193 +3,337 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Доска Контрактов | Aeronautics</title>
+    <title>Биржа Контрактов | Aeronautics Terminal</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <link rel="stylesheet" href="/styles.css">
-    <style>
-        :root { --copper: #b87333; --dark-metal: #121212; }
-        body {
-            font-family: 'Fira Code', monospace; background-color: var(--dark-metal);
-            background-image: linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
-            background-size: 30px 30px; color: #d1d5db;
-        }
-        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(184, 115, 51, 0.2); }
-        .scroll-custom::-webkit-scrollbar { width: 6px; }
-        .scroll-custom::-webkit-scrollbar-thumb { background: var(--copper); border-radius: 10px; }
-    </style>
 </head>
-<body class="min-h-screen flex flex-col scroll-custom">
-    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
-    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
-    <nav class="glass-panel border-b border-opacity-30 border-yellow-600 sticky top-0 z-50"> <!-- Навигационная панель -->
-        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="text-xl font-bold tracking-tighter uppercase text-yellow-500">Aeronautics // ЗАКАЗЫ</div>
-            <div class="flex space-x-6 text-[10px] uppercase tracking-widest items-center">
-                <a href="index.html" class="hover:text-yellow-400">Главная</a>
-                <a href="profile.html" class="hover:text-yellow-400">Профиль</a>
-                <a href="messages.html" class="hover:text-yellow-400">Центр Связи</a>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Волновая матрица на фоне -->
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
+
+    <!-- НАВИГАЦИЯ -->
+    <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-sm">Aeronautics // Exchange</span>
+            </a>
+            
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="index.html" class="nav-link text-gray-500">Главная</a>
+                <a href="contracts.html" class="nav-link active">Биржа</a>
+                <a href="messages.html" class="nav-link text-gray-500">Связь</a>
+                <a href="store.html" class="nav-link text-gray-500">Склад</a>
+            </nav>
+
+            <div id="auth-section" class="flex items-center gap-4">
+                <a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>
             </div>
         </div>
-    </nav>
+    </header>
 
-    <!-- ОСНОВНАЯ ДОСКА -->
-    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8"> <!-- Основное содержимое страницы -->
-        <div class="flex justify-between items-center mb-8 border-b border-yellow-900 border-opacity-30 pb-4">
+    <!-- ОСНОВНОЙ БЛОК БИРЖИ -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-6 py-10 flex flex-col">
+        
+        <!-- Заголовок и кнопка создания -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-[#222] pb-6 mb-10 animate-fade-in-up">
             <div>
-                <h1 class="text-3xl font-bold text-yellow-500 uppercase tracking-widest">Доска Контрактов</h1>
-                <p class="text-xs text-gray-400 mt-1">Официальные поручения и задачи Цеха</p>
+                <h1 class="crt-text text-4xl md:text-5xl font-bold uppercase tracking-tighter mb-2" style="font-family: 'Cormorant Garamond', serif;">
+                    >_ БИРЖА_КОНТРАКТОВ
+                </h1>
+                <p class="text-[10px] text-gray-600 uppercase tracking-[0.2em]">Global Engineering Tasks Database v4.0</p>
             </div>
-            <button onclick="document.getElementById('create-modal').classList.remove('hidden')" class="bg-yellow-700 text-white px-6 py-3 rounded text-xs font-bold uppercase hover:bg-yellow-600 transition-colors shadow-lg border border-yellow-500">
-                ➕ Разместить заказ
+            <button onclick="openCreateModal()" class="btn-terminal px-6 py-3 rounded flex items-center gap-2 shadow-lg">
+                <i class="fas fa-plus-square"></i> Оформить допуск (Новый заказ)
             </button>
         </div>
 
-        <!-- Сетка для отображения контрактов -->
-        <div id="contracts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> <!-- Контейнер для контрактов -->
-            <p class="text-xs text-gray-500 italic col-span-full text-center">Загрузка контрактов...</p>
+        <!-- Сетка контрактов -->
+        <div id="contracts-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pb-10">
+            <div class="col-span-full py-20 text-center">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-yellow-600 mb-4"></div>
+                <p class="crt-text text-xs uppercase tracking-widest opacity-50">Синхронизация с сервером базы данных...</p>
+            </div>
         </div>
     </main>
 
-    <!-- Модальное окно для создания нового контракта -->
-    <div id="create-modal" class="hidden fixed inset-0 bg-black bg-opacity-80 z-[100] flex justify-center items-center backdrop-blur-sm">
-        <div class="glass-panel p-8 rounded-xl w-[500px] relative border border-yellow-600 shadow-2xl">
-            <button onclick="document.getElementById('create-modal').classList.add('hidden')" class="absolute top-4 right-4 text-yellow-500 hover:text-red-500 font-bold text-2xl">&times;</button>
-            <h2 class="text-xl text-yellow-500 font-bold mb-6 border-b border-yellow-900 pb-2 uppercase text-center tracking-widest">Оформление контракта</h2>
+    <!-- ПОДВАЛ -->
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-50 mt-auto z-10">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-[10px] text-gray-600 uppercase tracking-widest">&copy; 2026 AERONAUTICS. ТЕРМИНАЛ ЗАКРЫТОГО ТИПА.</p>
+        </div>
+    </footer>
+
+    <!-- МОДАЛКА: СОЗДАТЬ КОНТРАКТ -->
+    <div id="create-modal" class="hidden fixed inset-0 z-[999] bg-black bg-opacity-90 flex justify-center items-center backdrop-blur-md p-4">
+        <div class="glass-panel w-full max-w-lg border-t-4 border-yellow-600 relative">
+            <button onclick="closeCreateModal()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+            <h2 class="crt-text text-2xl font-bold uppercase tracking-widest mb-6 border-b border-[#222] pb-4">>_ НОВЫЙ_КОНТРАКТ</h2>
             
-            <form id="create-form" class="space-y-4">
+            <form id="create-contract-form" class="space-y-5">
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Краткая суть (Название)</label>
-                    <input type="text" id="c-title" required class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-white focus:outline-none focus:border-yellow-600">
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-2">Техническое задание (Заголовок)</label>
+                    <input type="text" id="c-title" required class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors" placeholder="Например: Построить ветряк в секторе B">
                 </div>
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Оплата / Награда</label>
-                    <input type="text" id="c-reward" placeholder="Например: 64 Алмаза или 1000$" required class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-yellow-500 font-bold focus:outline-none focus:border-yellow-600">
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-2">Детальные чертежи и условия</label>
+                    <textarea id="c-desc" required rows="4" class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors resize-none crt-chat-scroll" placeholder="Подробное описание работы..."></textarea>
                 </div>
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Техническое задание (Подробности)</label>
-                    <textarea id="c-desc" required rows="4" class="w-full bg-black border border-yellow-900 border-opacity-50 p-3 rounded text-sm text-gray-300 focus:outline-none focus:border-yellow-600 resize-none"></textarea>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-2">Сметная стоимость (Награда)</label>
+                    <input type="text" id="c-reward" required class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors" placeholder="Напр: 64 медных слитка">
                 </div>
-                <button type="submit" class="w-full bg-yellow-700 text-white px-6 py-3 rounded text-xs font-bold uppercase hover:bg-yellow-600 transition-colors mt-4">Опубликовать</button>
+                
+                <div class="pt-4">
+                    <button type="submit" id="create-submit-btn" class="w-full btn-terminal py-4 rounded text-sm tracking-[0.2em]">
+                        ОПУБЛИКОВАТЬ В СЕТИ
+                    </button>
+                </div>
             </form>
         </div>
     </div>
 
-    <!-- JavaScript логика страницы -->
+    <!-- МОДАЛКА: ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[1000] bg-black bg-opacity-95 flex justify-center items-center backdrop-blur-md p-4">
+        <div class="crt-monitor w-full max-w-sm">
+            <div class="crt-screen p-6 text-center">
+                <i class="fas fa-exclamation-triangle text-yellow-600 text-4xl mb-4 animate-pulse"></i>
+                <h3 class="crt-text text-sm font-bold uppercase mb-2" id="confirm-title">Подтверждение</h3>
+                <p class="text-[10px] text-gray-500 uppercase mb-8" id="confirm-text">Вы уверены в выполнении этой операции?</p>
+                <div class="flex gap-3">
+                    <button id="confirm-cancel" class="flex-1 py-3 text-[10px] text-gray-500 uppercase font-bold border border-gray-800 rounded hover:bg-gray-900 transition-colors">Отмена</button>
+                    <button id="confirm-yes" class="flex-1 btn-terminal py-3 rounded text-[10px]">ПОДТВЕРДИТЬ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- КОНТЕЙНЕР ДЛЯ СТЭНЛИ -->
+    <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[999] pointer-events-none flex items-end gap-4"></div>
+
     <script>
-        let myUsername = null;
-        
-        // Инициализация: получение имени текущего пользователя и загрузка контрактов
+        let currentUser = null;
+        let pendingAction = null;
+
+        function escapeHTML(str) { 
+            return str ? String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])) : ''; 
+        }
+
         async function init() {
             try {
-                // ИСПРАВЛЕНО: убрали /me, теперь адрес правильный
-                const res = await fetch('/api/profile'); 
-                if (res.ok) {
-                    const data = await res.json();
-                    myUsername = data.username;
-                }
-            } catch (err) { 
-                console.error("Сбой идентификации, но продолжаем работу"); 
-            }
-            // Загрузка контрактов
-            loadContracts();
-        }
-        
-        // Загрузка и отображение списка контрактов
-        async function loadContracts() {
-            const res = await fetch('/api/contracts');
-            const contracts = await res.json();
-            const grid = document.getElementById('contracts-grid');
-
-            if (contracts.length === 0) {
-                grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 opacity-30"><div class="text-6xl mb-4">📭</div><p class="text-xs uppercase tracking-widest">Доска пуста. Все задачи выполнены.</p></div>`;
-                return;
-            }
-
-            grid.innerHTML = contracts.map(c => {
-                let statusHtml = '';
-                let actionBtn = '';
+                const meRes = await fetch('/api/profile/me');
+                const authSection = document.getElementById('auth-section');
                 
-                // Оформление статусов и кнопок
-                if (c.status === 'open') {
-                    statusHtml = `<span class="bg-green-900 bg-opacity-30 text-green-500 border border-green-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">Свободен</span>`;
-                    actionBtn = `<button onclick="takeContract(${c.id})" class="w-full mt-4 bg-yellow-900 bg-opacity-30 border border-yellow-600 text-yellow-500 hover:bg-yellow-600 hover:text-black py-2 rounded text-[10px] uppercase font-bold transition-all">Принять заказ</button>`;
-                } else if (c.status === 'in_progress') {
-                    statusHtml = `<span class="bg-orange-900 bg-opacity-30 text-orange-500 border border-orange-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">В работе: ${c.assignee_name}</span>`;
-                    if (myUsername === c.assignee_name || myUsername === c.creator_name) {
-                        actionBtn = `<button onclick="completeContract(${c.id})" class="w-full mt-4 bg-green-900 bg-opacity-30 border border-green-600 text-green-500 hover:bg-green-600 hover:text-black py-2 rounded text-[10px] uppercase font-bold transition-all">✔ Отметить выполненным</button>`;
-                    }
+                if (meRes.ok) {
+                    const data = await meRes.json();
+                    currentUser = data.username;
+                    
+                    authSection.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] text-gray-500 uppercase font-bold hidden sm:inline">Позывной:</span>
+                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
+                                <img src="https://mc-heads.net/avatar/${currentUser}/24" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
+                                ${currentUser}
+                            </a>
+                            <button onclick="logout()" class="text-gray-600 hover:text-red-500 transition-colors ml-2" title="Выход из терминала"><i class="fas fa-sign-out-alt"></i></button>
+                        </div>
+                    `;
                 } else {
-                    statusHtml = `<span class="bg-gray-900 bg-opacity-50 text-gray-500 border border-gray-700 px-2 py-1 rounded text-[9px] uppercase tracking-wider font-bold">Выполнено (${c.assignee_name})</span>`;
+                    window.location.href = 'login.html'; 
+                    return; 
+                }
+                await loadContracts();
+            } catch (err) { console.error(err); }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.reload();
+        }
+
+        async function loadContracts() {
+            const container = document.getElementById('contracts-container');
+            try {
+                const res = await fetch('/api/contracts');
+                const contracts = await res.json();
+                
+                if (contracts.error) {
+                    container.innerHTML = `<div class="col-span-full py-10"><p class="text-red-500 font-mono text-center">Ошибка сервера: ${contracts.error}</p></div>`;
+                    return;
+                }
+                
+                if (!Array.isArray(contracts) || contracts.length === 0) {
+                    container.innerHTML = '<div class="col-span-full py-20 text-center"><p class="text-gray-500 font-mono italic">Активных контрактов пока нет. База данных пуста.</p></div>';
+                    return;
                 }
 
-                return `
-                <div class="bg-black bg-opacity-40 p-5 rounded-lg border ${c.status === 'completed' ? 'border-gray-800 opacity-60' : 'border-yellow-900 border-opacity-40 hover:border-opacity-100'} transition-all flex flex-col h-full relative overflow-hidden">
-                    ${c.status === 'completed' ? '<div class="absolute inset-0 bg-black bg-opacity-40 z-10 pointer-events-none"></div>' : ''}
+                container.innerHTML = contracts.map((c, index) => {
+                    const title = escapeHTML(c.title);
+                    const desc = escapeHTML(c.description);
+                    const reward = escapeHTML(c.reward);
+                    const creator = escapeHTML(c.creator_name);
+                    const assignee = escapeHTML(c.assignee_name);
                     
-                    <div class="flex justify-between items-start mb-3 relative z-20">
-                        ${statusHtml}
-                        <span class="text-[9px] text-gray-500">${new Date(c.created_at).toLocaleDateString()}</span>
-                    </div>
-                    
-                    <h3 class="text-lg font-bold text-gray-200 mb-2 relative z-20">${c.title}</h3>
-                    <p class="text-xs text-gray-400 mb-4 flex-grow relative z-20 whitespace-pre-wrap">${c.description}</p>
-                    
-                    <div class="bg-black p-3 rounded border border-yellow-900 border-opacity-30 mb-2 relative z-20">
-                        <span class="text-[9px] text-gray-500 uppercase block mb-1">Награда:</span>
-                        <span class="text-sm text-yellow-500 font-bold">💎 ${c.reward}</span>
-                    </div>
-                    
-                    <div class="text-[9px] text-gray-500 uppercase text-right relative z-20">Заказчик: <span class="text-gray-300">${c.creator_name}</span></div>
-                    
-                    <div class="relative z-20">${actionBtn}</div>
-                </div>
-                `;
-            }).join('');
+                    let statusHtml = '';
+                    let actionBtn = '';
+                    let borderClass = 'border-[#222]'; // Стандартная рамка
+
+                    if (c.status === 'open') {
+                        statusHtml = '<span class="status-badge bg-green-900 bg-opacity-40 text-green-400 border border-green-700 uppercase">Свободен</span>';
+                        if (currentUser !== creator) {
+                            actionBtn = `<button onclick="showConfirm('Принять контракт?', 'Вы обязуетесь выполнить это задание.', () => takeContract(${c.id}))" class="w-full py-3 mt-4 btn-terminal border-green-700 text-green-500 rounded text-xs">ПРИНЯТЬ ЗАКАЗ</button>`;
+                        }
+                    } else if (c.status === 'in_progress') {
+                        borderClass = 'border-blue-900 border-opacity-50';
+                        statusHtml = '<span class="status-badge bg-blue-900 bg-opacity-40 text-blue-400 border border-blue-700 uppercase">В работе</span>';
+                        if (currentUser === assignee) {
+                            actionBtn = `<button onclick="showConfirm('Сдать на проверку?', 'Заказчик получит уведомление о готовности.', () => submitForReview(${c.id}))" class="w-full py-3 mt-4 btn-terminal border-blue-500 text-blue-400 rounded text-xs">СДАТЬ ОТЧЕТ</button>`;
+                        }
+                    } else if (c.status === 'review') {
+                        borderClass = 'border-purple-900 border-opacity-50';
+                        statusHtml = '<span class="status-badge bg-purple-900 bg-opacity-40 text-purple-400 border border-purple-700 uppercase">Проверка</span>';
+                        if (currentUser === creator) {
+                            actionBtn = `
+                            <div class="flex gap-2 mt-4">
+                                <button onclick="showConfirm('Принять работу?', 'Исполнитель получит +1 к репутации.', () => approveContract(${c.id}))" class="flex-1 py-3 btn-terminal border-green-600 text-green-500 rounded text-xs">ПРИНЯТЬ</button>
+                                <button onclick="showConfirm('Отклонить работу?', 'Исполнитель получит штраф -1 репутации.', () => rejectContract(${c.id}))" class="flex-1 py-3 btn-terminal border-red-800 text-red-500 rounded text-xs">ОТКЛОНИТЬ</button>
+                            </div>`;
+                        } else if (currentUser === assignee) {
+                            actionBtn = `<div class="w-full py-3 mt-4 text-center border border-dashed border-purple-900 bg-purple-900 bg-opacity-10 text-purple-400 text-[10px] uppercase font-bold rounded">Ожидание вердикта</div>`;
+                        }
+                    } else if (c.status === 'completed') {
+                        borderClass = 'border-gray-800 opacity-60';
+                        statusHtml = '<span class="status-badge bg-gray-800 text-gray-500 border border-gray-700 uppercase">Архив</span>';
+                    }
+
+                    // Анимация задержки появления
+                    const delay = index * 0.1;
+
+                    return `
+                        <div class="glass-panel p-6 flex flex-col h-[380px] border-t-2 ${borderClass} animate-fade-in-up" style="animation-delay: ${delay}s">
+                            <div class="flex justify-between items-start mb-4 border-b border-[#222] pb-3">
+                                <h3 class="crt-text text-base md:text-lg font-bold uppercase truncate pr-2" title="${title}">${title}</h3>
+                                ${statusHtml}
+                            </div>
+                            
+                            <div class="flex-grow overflow-y-auto crt-chat-scroll mb-4 pr-2">
+                                <p class="text-xs text-gray-400 leading-relaxed font-mono whitespace-pre-wrap">${desc}</p>
+                            </div>
+                            
+                            <div class="bg-black bg-opacity-50 p-3 rounded border border-[#222] mb-4">
+                                <span class="text-[9px] text-gray-500 uppercase tracking-widest block mb-1">Смета:</span>
+                                <span class="crt-text text-sm font-bold"><i class="fas fa-gem mr-1 text-yellow-600"></i> ${reward}</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center text-[9px] text-gray-500 uppercase border-t border-[#222] pt-3">
+                                <span>Заказчик: <a href="profile.html?user=${creator}" class="text-yellow-600 hover:underline font-bold">${creator}</a></span>
+                                ${assignee ? `<span>Агент: <a href="profile.html?user=${assignee}" class="text-blue-500 hover:underline font-bold">${assignee}</a></span>` : ''}
+                            </div>
+                            
+                            ${actionBtn}
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) { 
+                container.innerHTML = '<div class="col-span-full py-10"><p class="text-red-500 font-mono text-center">Системный сбой интерфейса.</p></div>';
+            }
         }
-        
-        // Обработчик отправки формы создания контракта
-        document.getElementById('create-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = document.getElementById('c-title').value;
-            const reward = document.getElementById('c-reward').value;
-            const desc = document.getElementById('c-desc').value;
 
-            const res = await fetch('/api/contracts/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, description: desc, reward })
-            });
-
-            if (res.ok) {
-                document.getElementById('create-modal').classList.add('hidden');
-                document.getElementById('create-form').reset();
-                loadContracts();
-            } else alert('Ошибка сервера при создании.');
-        });
-        
-        // Функция для принятия контракта
+        // --- ЛОГИКА API ---
         async function takeContract(id) {
-            if (!confirm('Вы уверены, что хотите взять этот заказ? Отменить будет нельзя.')) return;
-            await fetch(`/api/contracts/${id}/take`, { method: 'PUT' });
-            loadContracts();
+            try {
+                const res = await fetch(`/api/contracts/${id}/take`, { method: 'PUT' });
+                if (res.ok) { if(typeof playActionSound === 'function') playActionSound(); loadContracts(); }
+                else { alert('Не удалось взять контракт'); }
+            } catch (err) { console.error(err); }
         }
-        
-        // Функция для завершения контракта
-        async function completeContract(id) {
-            if (!confirm('Подтверждаете выполнение всех условий технического задания?')) return;
-            await fetch(`/api/contracts/${id}/complete`, { method: 'PUT' });
-            loadContracts();
+        async function submitForReview(id) {
+            const res = await fetch(`/api/contracts/${id}/review`, { method: 'PUT' });
+            if (res.ok) { if(typeof playActionSound === 'function') playActionSound(); loadContracts(); }
         }
-        
-        // Запуск инициализации страницы
+        async function approveContract(id) {
+            const res = await fetch(`/api/contracts/${id}/approve`, { method: 'PUT' });
+            if (res.ok) { if(typeof playActionSound === 'function') playActionSound(); loadContracts(); }
+        }
+        async function rejectContract(id) {
+            const res = await fetch(`/api/contracts/${id}/reject`, { method: 'PUT' });
+            if (res.ok) { if(typeof playActionSound === 'function') playActionSound(); loadContracts(); }
+        }
+
+        // --- МОДАЛЬНЫЕ ОКНА ---
+        function openCreateModal() { 
+            document.getElementById('create-modal').classList.remove('hidden'); 
+            if(typeof playKeystroke === 'function') playKeystroke(); 
+        }
+        function closeCreateModal() { 
+            document.getElementById('create-modal').classList.add('hidden'); 
+        }
+
+        function showConfirm(title, text, callback) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-text').innerText = text;
+            modal.classList.remove('hidden');
+            if(typeof playKeystroke === 'function') playKeystroke();
+            pendingAction = callback;
+        }
+
+        document.getElementById('confirm-yes').addEventListener('click', () => {
+            if (pendingAction) pendingAction();
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingAction = null;
+        });
+
+        document.getElementById('confirm-cancel').addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingAction = null;
+        });
+
+        // --- ОТПРАВКА ФОРМЫ ---
+        document.getElementById('create-contract-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('create-submit-btn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ПЕРЕДАЧА...';
+            btn.disabled = true;
+
+            const payload = {
+                title: document.getElementById('c-title').value,
+                description: document.getElementById('c-desc').value,
+                reward: document.getElementById('c-reward').value
+            };
+
+            try {
+                const res = await fetch('/api/contracts/create', {
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    if(typeof playActionSound === 'function') playActionSound();
+                    closeCreateModal(); 
+                    e.target.reset(); 
+                    loadContracts();
+                } else {
+                    const errData = await res.json();
+                    alert('Ошибка создания: ' + (errData.error || 'Сбой на сервере'));
+                }
+            } catch (err) { alert('Сбой сети'); }
+            
+            btn.innerHTML = 'ОПУБЛИКОВАТЬ В СЕТИ'; 
+            btn.disabled = false;
+        });
+
         init();
-        
     </script>
+    
+    <!-- ПОДКЛЮЧАЕМ ВСЕ НАШИ МЕХАНИЗМЫ -->
     <script src="/matrix.js"></script>
-    <!-- ПОДКЛЮЧЕНИЕ ЗВУКОВОГО ДВИГАТЕЛЯ -->
     <script src="/audio.js"></script>
-</body>
-</html>
+    <script src="/stanley.js"></script>
 </body>
 </html>

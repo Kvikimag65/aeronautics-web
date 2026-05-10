@@ -1,128 +1,125 @@
-/* Основные переменные для цветовой схемы */
+/* --- ОСНОВНЫЕ ПЕРЕМЕННЫЕ ЦЕХА --- */
 :root {
-    --copper: #b87333; /* Медный цвет */
-    --brass: #e1c16e;
-    --dark-metal: #0d0d0d;
-    --glow-copper: rgba(184, 115, 51, 0.4);
-    --panel-glass: rgba(15, 15, 15, 0.85);
+  --copper: #b87333;
+  --copper-bright: #d48c4d;
+  --brass: #e1c16e;
+  --dark-metal: #0a0a0a;
+  --glow-copper: rgba(184, 115, 51, 0.4);
+  --panel-glass: rgba(15, 15, 15, 0.85);
 }
 
 /* --- ГЛОБАЛЬНЫЙ ФОН --- */
 body {
-    font-family: 'Fira Code', monospace;
-    background-color: var(--dark-metal);
-    color: #d1d5db;
-    position: relative;
-    z-index: 0;
-}
-/* Стили для панелей с эффектом Glassmorphism */
-.glass-panel {
-    background: var(--panel-glass);
-    backdrop-filter: blur(15px);
-    border: 1px solid rgba(184, 115, 51, 0.2);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
-    padding: 30px;
+  font-family: 'Fira Code', monospace;
+  background-color: var(--dark-metal);
+  color: #d1d5db;
+  margin: 0;
+  padding: 0;
+  /* Эффект шума и карбона на фоне */
+  background-image: 
+    url("https://www.transparenttextures.com/patterns/carbon-fibre.png"),
+    linear-gradient(var(--glow-copper) 1px, transparent 1px), 
+    linear-gradient(90deg, var(--glow-copper) 1px, transparent 1px);
+  background-size: auto, 50px 50px, 50px 50px;
+  background-attachment: fixed;
+  box-shadow: inset 0 0 200px rgba(0,0,0,0.9);
+  cursor: crosshair; /* Терминальный прицел */
+  overflow-x: hidden;
 }
 
-/* Стили для сообщений чата (messages.html) */
+/* --- ПРЕМИАЛЬНЫЕ ПАНЕЛИ (Glassmorphism 2.0) --- */
+.glass-panel {
+  background: var(--panel-glass);
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(184, 115, 51, 0.2);
+  border-top: 2px solid var(--copper);
+  border-bottom: 2px solid #000;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  position: relative;
+}
+
+/* --- CRT МОНИТОРЫ (Старая фишка в новом цвете) --- */
+.crt-monitor {
+    background-color: #050505;
+    border: 10px solid #111;
+    border-bottom-width: 20px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,1), 0 15px 35px rgba(0,0,0,0.8);
+    position: relative;
+}
+.crt-screen {
+    background-color: #020202;
+    box-shadow: inset 0 0 40px rgba(0,0,0,1);
+    position: relative;
+    overflow: hidden;
+}
+.crt-screen::after {
+    content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+    z-index: 5; background-size: 100% 2px, 3px 100%; pointer-events: none; 
+}
+.crt-text { color: var(--brass); text-shadow: 0 0 5px rgba(225, 193, 110, 0.5); }
+
+/* --- КУРСОРЫ И ИНПУТЫ --- */
+a, button, .cursor-pointer, input[type="file"], select { cursor: pointer; }
+input, textarea {
+    caret-color: #e1c16e; 
+    caret-shape: block; 
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="%23e1c16e" opacity="0.8"/></svg>') 5 10, text;
+}
+
+/* --- КНОПКИ --- */
+.btn-terminal {
+  border: 1px solid var(--copper);
+  background: rgba(184, 115, 51, 0.1);
+  color: var(--copper);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-transform: uppercase;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.btn-terminal:hover:not(:disabled) {
+  background: var(--copper);
+  color: #000;
+  box-shadow: 0 0 15px var(--glow-copper);
+  transform: translateY(-1px);
+}
+.btn-terminal:disabled { opacity: 0.5; cursor: not-allowed; border-color: #555; color: #555; }
+
+/* --- ЧАТ И СООБЩЕНИЯ --- */
 .msg-my {
-    background: linear-gradient(135deg, rgba(184, 115, 51, 0.1) 0%, rgba(184, 115, 51, 0.05) 100%);
-    border-left: 2px solid var(--copper);
-    clip-path: polygon(0 0, 100% 0, 100% 85%, 95% 100%, 0 100%);
+    background: linear-gradient(135deg, rgba(184, 115, 51, 0.15) 0%, rgba(184, 115, 51, 0.05) 100%);
+    border: 1px solid var(--copper);
+    border-bottom-right-radius: 0px; /* Острый хвостик сообщения */
 }
 
 .msg-other {
     background: rgba(255, 255, 255, 0.03);
-    border-right: 2px solid #444;
-    clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%, 0 15%);
+    border: 1px solid #444;
+    border-bottom-left-radius: 0px; /* Острый хвостик сообщения */
+}
+.crt-chat-scroll::-webkit-scrollbar { width: 6px; }
+.crt-chat-scroll::-webkit-scrollbar-track { background: #050505; }
+.crt-chat-scroll::-webkit-scrollbar-thumb { background: var(--copper); border-radius: 3px; }
+
+/* --- НАВИГАЦИЯ --- */
+.nav-link { position: relative; transition: all 0.3s; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em; }
+.nav-link:hover { color: var(--brass); text-shadow: 0 0 8px var(--brass); }
+.nav-link.active { color: var(--brass); }
+.nav-link.active::after {
+    content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 2px; background: var(--brass);
+    box-shadow: 0 0 10px var(--brass);
 }
 
-/* Анимация пульсации для скелетных загрузчиков */
-@keyframes skeletonPulse {
-    0% { background-color: rgba(30, 30, 30, 1); }
-    50% { background-color: rgba(60, 40, 30, 0.5); }
-    100% { background-color: rgba(30, 30, 30, 1); }
-}
-.skeleton {
-    animation: skeletonPulse 1.5s infinite ease-in-out;
-    border-radius: 4px;
-}
+/* --- ПРОЧЕЕ --- */
+.status-badge { background: rgba(0,0,0,0.5); border: 1px solid #222; padding: 10px; border-radius: 4px; }
+.mc-avatar { filter: grayscale(20%) sepia(40%) hue-rotate(5deg); border: 1px solid rgba(225, 193, 110, 0.3); transition: all 0.3s; }
+.leaderboard-row:hover .mc-avatar { filter: none; border-color: var(--brass); box-shadow: 0 0 10px rgba(225, 193, 110, 0.4); }
 
-/* Каскадное появление */
-.animate-fade-in-up {
-    animation: fadeInUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
-}
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-/* Замена стандартного курсора на перекрестие */
-body {
-    cursor: crosshair; 
-}
-
-/* Изменение курсора для интерактивных элементов */
-a, button, .cursor-pointer, input[type="file"] {
-    cursor: pointer;
-}
-
-/* Кастомный текстовый курсор для полей ввода */
-/* Стили для текстовых полей терминала */
-input, textarea {
-    /* Цвет мигающей каретки */
-    caret-color: #e1c16e; 
-    
-    /* Форма каретки (блок) */
-    caret-shape: block; 
-    
-    /* Кастомный курсор при наведении на текстовые поля */
-    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="%23e1c16e" opacity="0.8"/></svg>') 5 10, text;
-}
-
-/* Стилизация CRT-монитора для чата */
-.crt-chat-box {
-    background-color: #050505;
-    /* Глубокая тень внутри экрана */
-    box-shadow: inset 0 0 60px rgba(0,0,0,0.9);
-    border: 8px solid #111; /* Толстый пластиковый/металлический корпус */
-    border-radius: 8px;
-    position: relative;
-}
-
-/* Эффект полос развертки (scanlines) */
-.crt-chat-box::after {
-    content: " ";
-    display: block;
-    position: absolute;
-    top: 0; left: 0; bottom: 0; right: 0;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-    z-index: 10;
-    background-size: 100% 2px, 3px 100%;
-    pointer-events: none; /* Пропускает клики сквозь себя! */
-}
-
-/* Стилизация текста под фосфорный дисплей терминала */
-.crt-text {
-    color: #e1c16e;
-    text-shadow: 0 0 4px rgba(225, 193, 110, 0.6);
-    font-family: 'Fira Code', monospace;
-}
-
-/* Кастомный ретро-ползунок прокрутки для чата */
-.crt-chat-box ::-webkit-scrollbar { /* Ширина скроллбара */
-    width: 12px;
-}
-.crt-chat-box ::-webkit-scrollbar-track { /* Фон трека скроллбара */
-    background: #0a0a0a;
-    border-left: 1px solid #222;
-}
-.crt-chat-box ::-webkit-scrollbar-thumb { /* Стилизация ползунка скроллбара */
-    background: rgba(225, 193, 110, 0.4);
-    border: 1px solid rgba(225, 193, 110, 0.8);
-}
-.crt-chat-box ::-webkit-scrollbar-thumb:hover {
-    background: rgba(225, 193, 110, 0.8);
-}
+/* --- АНИМАЦИИ --- */
+@keyframes skeletonPulse { 0% { background-color: rgba(30,30,30,1); } 50% { background-color: rgba(60,40,30,0.5); } 100% { background-color: rgba(30,30,30,1); } }
+.skeleton { animation: skeletonPulse 1.5s infinite ease-in-out; border-radius: 4px; }
+.animate-fade-in-up { animation: fadeInUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }

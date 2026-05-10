@@ -3,127 +3,205 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Сводки | Aeronautics</title>
+    <title>Сводки | Aeronautics Terminal</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/styles.css">
+    
     <style>
-        :root { --copper: #b87333; --brass: #e1c16e; --dark-metal: #121212; }
-        body {
-    font-family: 'Fira Code', monospace;
-    background-color: var(--dark-metal);
-    color: #d1d5db;
-}
-        h1, h2, h3 { font-family: 'Cormorant Garamond', serif; color: var(--brass); }
-        .glass-panel { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(184, 115, 51, 0.3); }
-        .full-text-content { white-space: pre-line; } /* Чтобы переносы строк из БД работали */
+        :root { --brass: #e1c16e; --dark-metal: #080808; --copper: #b87333; }
+        body { font-family: 'Fira Code', monospace; background-color: var(--dark-metal); color: #d1d5db; }
+
+        /* CRT СТИЛЬ МОНИТОРА */
+        .crt-monitor {
+            background-color: #050505;
+            border: 10px solid #111;
+            border-bottom-width: 20px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,1), 0 15px 35px rgba(0,0,0,0.8);
+            position: relative;
+        }
+        .crt-screen {
+            background-color: #020202;
+            box-shadow: inset 0 0 40px rgba(0,0,0,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .crt-screen::after {
+            content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 10; background-size: 100% 2px, 3px 100%; pointer-events: none; 
+        }
+        .crt-text { color: var(--brass); text-shadow: 0 0 5px rgba(225, 193, 110, 0.5); }
+        
+        /* Стилизация рапортов */
+        .report-entry {
+            border-left: 2px solid #222;
+            padding-left: 20px;
+            position: relative;
+            transition: all 0.3s;
+        }
+        .report-entry:hover { border-left-color: var(--brass); background: rgba(225, 193, 110, 0.02); }
+        .report-entry::before {
+            content: ''; position: absolute; left: -6px; top: 0; width: 100%; height: 100%;
+            background: linear-gradient(90deg, rgba(184, 115, 51, 0.05) 0%, transparent 100%);
+            opacity: 0; transition: 0.3s;
+        }
+        .report-entry:hover::before { opacity: 1; }
+
+        .full-text { white-space: pre-wrap; line-height: 1.6; }
+
+        .btn-terminal {
+            border: 1px solid var(--copper);
+            background: rgba(184, 115, 51, 0.1);
+            color: var(--copper);
+            transition: all 0.2s;
+            text-transform: uppercase; font-size: 0.7rem; font-weight: bold;
+        }
+        .btn-terminal:hover { background: rgba(184, 115, 51, 0.25); box-shadow: 0 0 15px rgba(184, 115, 51, 0.3); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
-    <nav class="glass-panel sticky top-0 z-50 border-b-0 border-t-0 border-l-0 border-r-0 border-b border-opacity-30 border-yellow-600">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center"> <!-- Навигационная панель -->
-            <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500 drop-shadow-md">Aeronautics</div>
-            <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider items-center">
-                <a href="index.html" class="hover:text-yellow-400 transition-colors">Главная</a>
-                <a href="news.html" class="text-yellow-500 border-b border-yellow-500 pb-1">Сводки</a>
-                <a href="store.html" class="hover:text-yellow-400 transition-colors">Склад</a>
-                <a href="https://discord.gg/ТВОЯ_ССЫЛКА" target="_blank" class="hover:text-blue-400 transition-colors">Связь (DS)</a>
-                <a href="login.html" id="nav-auth-btn" class="text-white bg-yellow-700 hover:bg-yellow-600 px-4 py-2 rounded transition-colors border border-yellow-500">Терминал (Вход)</a>
+
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
+
+    <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-sm font-mono">Aeronautics // Archives</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="index.html" class="text-xs uppercase tracking-widest text-gray-500 hover:text-yellow-500 transition-colors">Главная</a>
+                <a href="contracts.html" class="text-xs uppercase tracking-widest text-gray-500 hover:text-yellow-500 transition-colors">Биржа</a>
+                <a href="messages.html" class="text-xs uppercase tracking-widest text-gray-500 hover:text-yellow-500 transition-colors">Связь</a>
+                <a href="news.html" class="text-xs uppercase tracking-widest text-yellow-500 font-bold border-b border-yellow-500 pb-1">Сводки</a>
+            </nav>
+            <div id="auth-section">
+                 </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl mx-auto w-full px-6 py-10">
+        <div class="crt-monitor">
+            <div class="absolute -top-3 left-6 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">SECURE_NEWS_FEED</div>
+            
+            <div class="crt-screen p-8 md:p-12 min-h-[600px] flex flex-col">
+                <div class="flex justify-between items-end mb-12 border-b border-[#222] pb-6">
+                    <div>
+                        <h1 class="crt-text text-3xl font-bold uppercase tracking-tighter">> АРХИВ_РАПОРТОВ</h1>
+                        <p class="text-[9px] text-gray-600 uppercase tracking-[0.4em] mt-1">Доступ разрешен // Уровень: Инженер</p>
+                    </div>
+                    <i class="fas fa-microchip crt-text text-3xl opacity-20"></i>
+                </div>
+
+                <div id="news-container" class="space-y-12">
+                    <div class="animate-pulse space-y-4">
+                        <div class="h-4 bg-white bg-opacity-5 w-1/4 rounded"></div>
+                        <div class="h-20 bg-white bg-opacity-5 w-full rounded"></div>
+                    </div>
+                </div>
             </div>
         </div>
-    </nav>
-
-    <main class="flex-grow max-w-4xl mx-auto w-full p-6 mt-8"> <!-- Основное содержимое страницы -->
-        
-        <div class="flex justify-between items-end mb-8 border-b border-gray-800 pb-4">
-            <h1 class="text-4xl md:text-5xl uppercase">Официальные сводки</h1>
-            <p class="text-xs text-gray-500 tracking-widest uppercase hidden md:block">Канал связи защищен</p>
-        </div>
-
-        <div id="news-container" class="space-y-6">
-            <p class="text-gray-400 italic text-sm animate-pulse">Установка связи с архивом...</p>
-        </div>
-
     </main>
 
+    <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[100] pointer-events-none"></div>
     <script>
-        // Проверка авторизации пользователя и обновление кнопки входа/профиля
+        let loggedInUser = null;
+
+        // 1. Проверка авторизации для обновления шапки
         async function checkAuth() {
             try {
-                const response = await fetch('/api/profile');
-                if (response.ok) {
-                    const data = await response.json();
-                    const authBtn = document.getElementById('nav-auth-btn');
-                    authBtn.innerText = `ПРОФИЛЬ: ${data.username.toUpperCase()}`;
-                    authBtn.href = 'profile.html';
-                    authBtn.classList.remove('bg-yellow-700');
-                    authBtn.classList.add('bg-black', 'text-yellow-500');
+                const res = await fetch('/api/profile/me');
+                const authSection = document.getElementById('auth-section');
+                if (res.ok) {
+                    const user = await res.json();
+                    loggedInUser = user.username;
+                    authSection.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
+                                <img src="https://mc-heads.net/avatar/${user.username}/24" class="w-6 h-6 rounded border border-yellow-700">
+                                ${user.username}
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    authSection.innerHTML = `<a href="login.html" class="btn-terminal px-4 py-1 rounded">ВХОД</a>`;
                 }
-            } catch (err) {}
+            } catch(e) { console.error("Ошибка связи с узлом авторизации"); }
         }
-        
-        // Загрузка и отображение новостей
+
+        // 2. Загрузка рапортов из архива
         async function loadNews() {
+            const container = document.getElementById('news-container');
             try {
                 const res = await fetch('/api/news');
-                if (!res.ok) throw new Error('Сбой сети');
                 const news = await res.json();
-                
-                const container = document.getElementById('news-container');
-                container.innerHTML = ''; // Очищаем заглушку загрузки
 
-                if (news.length === 0) {
-                    container.innerHTML = '<p class="text-gray-500 italic">Сводок пока нет. В цеху тишина.</p>';
+                if (!news || news.length === 0) {
+                    container.innerHTML = '<p class="text-gray-600 italic uppercase text-center py-20 tracking-widest text-xs">Архив пуст. Новых происшествий не зафиксировано.</p>';
                     return;
                 }
-                
-                // Строим карточки новостей
-                news.forEach(item => {
-                    const card = document.createElement('div');
-                    card.className = 'glass-panel p-6 rounded-xl relative overflow-hidden group';
+
+                container.innerHTML = news.map(item => {
+                    const date = new Date(item.created_at).toLocaleDateString('ru-RU', {
+                        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    });
                     
-                    card.innerHTML = `
-                        <div class="text-[10px] text-yellow-700 mb-2 font-bold tracking-widest">ДАТА: ${item.date}</div>
-                        <h2 class="text-2xl mb-3 text-yellow-500">${item.title}</h2>
-                        <p class="text-sm text-gray-400 mb-4 leading-relaxed">${item.short_text}</p>
-                        
-                        <div class="hidden mt-4 pt-4 border-t border-gray-800 border-dashed text-sm text-gray-300 full-text-content" id="full-text-${item.id}">
-                            ${item.full_text}
-                        </div>
-                        
-                        <button onclick="toggleNews(${item.id})" id="btn-${item.id}" class="mt-2 text-xs uppercase tracking-widest text-yellow-600 hover:text-yellow-400 transition-colors font-bold">
-                            Развернуть рапорт ↓
-                        </button>
+                    return `
+                        <article class="report-entry group">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-4">
+                                <h2 class="crt-text text-xl font-bold tracking-tight uppercase group-hover:text-yellow-500 transition-colors">
+                                    ${item.title}
+                                </h2>
+                                <span class="text-[9px] font-mono text-gray-600 bg-black px-2 py-1 border border-[#222] rounded">
+                                    TIMESTAMP: ${date}
+                                </h2>
+                            </div>
+                            
+                            <div class="full-text text-sm text-gray-400 mb-6 max-w-3xl">
+                                ${item.full_text}
+                            </div>
+                            
+                            <div class="flex items-center gap-4 border-t border-[#111] pt-4">
+                                <span class="text-[8px] text-gray-700 uppercase font-bold tracking-tighter">Status: DECLASSIFIED</span>
+                                <div class="h-px flex-grow bg-[#111]"></div>
+                                <i class="fas fa-check-double text-[10px] text-yellow-900 opacity-30"></i>
+                            </div>
+                        </article>
                     `;
-                    container.appendChild(card);
-                });
+                }).join('');
+
             } catch (e) {
-                document.getElementById('news-container').innerHTML = '<p class="text-red-500 text-sm">Ошибка приема сигнала. Архив недоступен.</p>'; // Сообщение об ошибке загрузки
-            }
-        }
-        
-        // Переключение видимости полного текста новости
-        function toggleNews(id) {
-            const textDiv = document.getElementById(`full-text-${id}`);
-            const btn = document.getElementById(`btn-${id}`);
-            
-            if (textDiv.classList.contains('hidden')) {
-                textDiv.classList.remove('hidden');
-                btn.innerText = 'Свернуть рапорт ↑';
-            } else {
-                textDiv.classList.add('hidden');
-                btn.innerText = 'Развернуть рапорт ↓';
+                console.error(e);
+                container.innerHTML = `
+                    <div class="border border-red-900 bg-red-900 bg-opacity-10 p-6 text-center rounded">
+                        <p class="text-red-500 font-bold text-xs uppercase tracking-widest">[КРИТИЧЕСКАЯ ОШИБКА: ДОСТУП К АРХИВУ ЗАБЛОКИРОВАН]</p>
+                    </div>
+                `;
             }
         }
 
-        checkAuth();
-        loadNews();
+        // Инициализация систем
+        window.onload = () => {
+            checkAuth();
+            loadNews();
+            if(typeof initMatrixWave === 'function') initMatrixWave();
+        };
     </script>
-<script src="/matrix.js"></script>
-<!-- ПОДКЛЮЧЕНИЕ ЗВУКОВОГО ДВИГАТЕЛЯ -->
+
+    <script src="/matrix.js"></script>
     <script src="/audio.js"></script>
+    <script src="/stanley.js"></script>
+
+    <footer class="border-t border-[#222] py-8 bg-black bg-opacity-50 mt-auto">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="text-[9px] text-gray-700 uppercase tracking-[0.5em]">Aeronautics Terminal // Data Protection Protocol Active</p>
+        </div>
+    </footer>
 </body>
 </html>
-</body>
-</html>
+

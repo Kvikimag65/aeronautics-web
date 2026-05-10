@@ -3,377 +3,392 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Личное дело | Aeronautics</title>
+    <title>Досье | Aeronautics Terminal</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/bundles/skinview3d.bundle.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/styles.css">
-    
-    <style>
-        .rank-badge { border: 1px solid var(--copper); background: rgba(184, 115, 51, 0.1); padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; }
-        .btn-action { transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; font-weight: bold; }
-    </style>
 </head>
-<body class="min-h-screen flex flex-col relative pb-12">
+<body class="min-h-screen flex flex-col">
 
-    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
+    <!-- Волновая матрица на фоне -->
+    <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
 
-    <nav class="glass-panel sticky top-0 z-50 border-b border-opacity-30 border-yellow-600 rounded-none border-t-0 border-l-0 border-r-0"> <!-- Навигационная панель -->
-        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="text-2xl font-bold tracking-widest uppercase text-yellow-500">Aeronautics</div>
-            <div class="hidden md:flex space-x-6 text-sm uppercase tracking-wider">
-                <a href="index.html" class="nav-link hover:text-yellow-400">Главная</a>
-                <a href="store.html" class="nav-link hover:text-yellow-400">Склад</a>
-                <a href="contracts.html" class="nav-link hover:text-yellow-400">Контракты</a>
-                <a href="messages.html" class="nav-link text-blue-400 hover:text-blue-300 font-bold">Пейджер</a>
-                <a href="profile.html" class="nav-link text-yellow-500 active">Профиль</a>
+    <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-sm">Aeronautics // Dossier</span>
+            </a>
+            
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="index.html" class="nav-link text-gray-500">Главная</a>
+                <a href="contracts.html" class="nav-link text-gray-500">Биржа</a>
+                <a href="messages.html" class="nav-link text-gray-500">Связь</a>
+                <a href="store.html" class="nav-link text-gray-500">Склад</a>
+            </nav>
+
+            <div id="auth-section" class="flex items-center gap-4">
+                <a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>
             </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="flex-grow max-w-5xl mx-auto w-full p-6 mt-8 flex flex-col gap-8">
-        <!-- Основная панель профиля -->
-        <div class="glass-panel w-full flex flex-col md:flex-row gap-8 animate-fade-in-up border-t-4 border-t-yellow-600 p-8 rounded-xl relative overflow-hidden">
-            
-            <div class="absolute top-2 left-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
-            <div class="absolute top-2 right-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
-            <div class="absolute bottom-2 left-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
-            <div class="absolute bottom-2 right-2 w-1.5 h-1.5 bg-yellow-900 rounded-full"></div>
-
-            <div class="md:w-1/3 flex flex-col items-center shrink-0">
-                <div class="flex flex-col items-center justify-center bg-black bg-opacity-40 p-4 rounded-xl border border-yellow-900 border-opacity-30 relative shadow-inner w-full mb-4 h-[350px]" id="skin-container"></div> <!-- Контейнер для 3D-скина -->
-                
-                <div class="w-full space-y-2">
-                    <button id="friend-btn" onclick="handleFriendRequest()" class="hidden w-full py-3 bg-yellow-700 bg-opacity-20 border border-yellow-600 text-yellow-500 btn-action rounded hover:bg-opacity-40"></button>
-                    <button id="chat-btn" onclick="window.location.href='messages.html'" class="hidden w-full py-3 bg-blue-900 bg-opacity-20 border border-blue-500 text-blue-400 btn-action rounded hover:bg-opacity-40">
-                        <i class="fas fa-comment-dots mr-1"></i> Пейджер
-                    </button>
-                    <button id="logout-btn" onclick="logout()" class="hidden w-full py-2 bg-red-900 bg-opacity-20 border border-red-900 text-red-500 btn-action rounded hover:bg-opacity-40">Развернуть связь (Выход)</button>
-                    <button id="mute-btn" onclick="toggleSounds()" class="w-full py-2 bg-black bg-opacity-40 border border-gray-700 text-gray-400 btn-action rounded hover:bg-opacity-60 transition-colors mt-4">
-                        <i class="fas fa-volume-up mr-1"></i> Звук: ВКЛ
-                    </button>
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- ЛЕВАЯ КОЛОНКА: Скан и Кнопки -->
+        <aside class="lg:col-span-4 space-y-6">
+            <!-- БИО-СКАНЕР (3D СКИН) -->
+            <div class="crt-monitor">
+                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">BIO_SCAN_PROJECTION</div>
+                <div class="crt-screen p-4 flex flex-col items-center justify-center min-h-[400px]">
+                    <div id="skin-container" class="w-full flex justify-center mb-4"></div>
+                    
+                    <!-- Имя и Ранги -->
+                    <div class="w-full border-t border-[#333] pt-4 text-center">
+                        <h1 id="prof-name" class="crt-text text-3xl font-bold uppercase tracking-tighter mb-2">ЗАГРУЗКА...</h1>
+                        <div class="flex justify-center gap-2">
+                            <span id="prof-paid-rank" class="text-[9px] px-2 py-0.5 border border-yellow-700 text-yellow-500 rounded uppercase">---</span>
+                            <span id="prof-custom-rank" class="text-[9px] px-2 py-0.5 border border-blue-700 text-blue-400 rounded uppercase">---</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="md:w-2/3 flex flex-col justify-center w-full overflow-hidden"> <!-- Информация о пользователе -->
-                <h1 id="prof-name" style="font-family: 'Cormorant Garamond', serif;" class="text-6xl text-yellow-500 tracking-wide uppercase mb-2 truncate">ЗАГРУЗКА...</h1>
-                <div class="flex flex-wrap gap-2 mb-6">
-                    <span class="rank-badge text-yellow-500" id="prof-paid-rank">...</span>
-                    <span class="rank-badge text-blue-400" id="prof-custom-rank">...</span>
-                </div>
-                
-                <div class="h-px w-full bg-gradient-to-r from-yellow-600 to-transparent opacity-30 mb-8"></div>
-                
-                <div class="flex items-center gap-6 mb-6">
-                    <div class="relative w-32 h-32 flex items-center justify-center shrink-0 drop-shadow-[0_0_15px_rgba(184,115,51,0.5)]">
+            <!-- ПАНЕЛЬ ДЕЙСТВИЙ -->
+            <div class="glass-panel p-5 space-y-3">
+                <button id="friend-btn" onclick="handleFriendRequest()" class="hidden w-full btn-terminal py-3 rounded"></button>
+                <button id="chat-btn" onclick="window.location.href='messages.html'" class="hidden w-full py-3 border border-blue-600 bg-blue-900/20 text-blue-400 hover:bg-blue-900/40 rounded transition-colors text-xs font-bold uppercase tracking-widest">
+                    <i class="fas fa-comment-dots mr-2"></i> Открыть канал связи
+                </button>
+                <button id="logout-btn" onclick="logout()" class="hidden w-full py-2 border border-red-900 bg-red-900/20 text-red-500 hover:bg-red-900/40 rounded transition-colors text-xs font-bold uppercase tracking-widest">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Завершить смену
+                </button>
+            </div>
+        </aside>
+
+        <!-- ПРАВАЯ КОЛОНКА: Данные и Журнал -->
+        <section class="lg:col-span-8 space-y-6">
+            
+            <!-- РЕПУТАЦИЯ И СТАТИСТИКА -->
+            <div class="glass-panel p-6 md:p-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 border-b border-[#222] pb-8">
+                    <div>
+                        <h2 class="text-2xl crt-text font-bold uppercase tracking-widest mb-1">>_ PERSONNEL_DATA</h2>
+                        <p class="text-xs text-gray-500 uppercase tracking-widest">Сводка телеметрии инженера</p>
+                    </div>
+
+                    <!-- Круговой SVG-датчик репутации -->
+                    <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
                         <svg class="absolute inset-0 w-full h-full -rotate-90">
-                            <circle cx="64" cy="64" r="60" stroke="rgba(184, 115, 51, 0.1)" stroke-width="8" fill="none" />
-                            <circle id="rep-circle" cx="64" cy="64" r="60" stroke="var(--brass)" stroke-width="8" fill="none" stroke-dasharray="377" stroke-dashoffset="377" style="transition: stroke-dashoffset 1.5s cubic-bezier(0.23, 1, 0.32, 1);" />
+                            <circle cx="48" cy="48" r="44" stroke="rgba(184, 115, 51, 0.1)" stroke-width="6" fill="none" />
+                            <circle id="rep-circle" cx="48" cy="48" r="44" stroke="var(--brass)" stroke-width="6" fill="none" stroke-dasharray="276" stroke-dashoffset="276" style="transition: 1.5s ease-out;" />
                         </svg>
                         <div class="text-center">
-                            <span id="rep-value" class="text-3xl font-bold text-white">0</span>
-                            <p class="text-[8px] uppercase text-gray-500 tracking-widest mt-1">Доверие</p>
-                        </div>
-                    </div>
-                    
-                    <div class="flex-grow grid grid-cols-2 gap-4">
-                        <div class="bg-black bg-opacity-40 p-5 border border-white border-opacity-5 rounded-lg shadow-inner">
-                            <p class="text-[10px] text-yellow-700 uppercase mb-2 tracking-widest"><i class="fas fa-cubes mr-1"></i> Добыто узлов</p>
-                            <p class="text-2xl font-mono text-white truncate" id="prof-blocks">0</p>
-                        </div>
-                        <div class="bg-black bg-opacity-40 p-5 border border-white border-opacity-5 rounded-lg shadow-inner">
-                            <p class="text-[10px] text-yellow-700 uppercase mb-2 tracking-widest"><i class="fas fa-clock mr-1"></i> Время смены</p>
-                            <p class="text-2xl font-mono text-white truncate" id="prof-time">0</p>
+                            <span id="rep-value" class="text-xl font-bold text-white">0</span>
+                            <p class="text-[7px] uppercase text-gray-500 tracking-widest">Доверие</p>
                         </div>
                     </div>
                 </div>
 
-                <div class="border-t border-yellow-900 border-opacity-30 pt-4">
-                    <div class="flex justify-between items-center mb-3">
-                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">Каналы связи</p>
-                        <button id="edit-socials-btn" onclick="openEditModal()" class="hidden px-3 py-1 bg-yellow-900 bg-opacity-30 border border-yellow-600 text-yellow-500 text-[9px] uppercase font-bold rounded hover:bg-opacity-60 transition-colors">
-                            <i class="fas fa-cog mr-1"></i> Настроить терминал
-                        </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="stat-badge flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest">Сломано блоков</span>
+                        <span class="text-xl font-mono crt-text" id="prof-blocks">0</span>
                     </div>
-                    
-                    <div id="prof-socials" class="flex flex-wrap gap-3">
-                        <span class="text-xs text-gray-600 italic">Сканирование частот...</span>
+                    <div class="stat-badge flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest">Стаж смены</span>
+                        <span class="text-xl font-mono crt-text" id="prof-time">0</span>
                     </div>
-                </div>
-
-            </div>
-        </div>
-
-        <div class="glass-panel w-full animate-fade-in-up p-8 rounded-xl" style="animation-delay: 0.2s;"> <!-- Секция бортового журнала (комментариев) -->
-            <h2 class="text-3xl uppercase mb-6" style="font-family: 'Cormorant Garamond', serif; color: var(--brass);">
-                <i class="fas fa-book-open mr-2 text-yellow-700"></i> Бортовой журнал
-            </h2>
-            
-            <div id="comment-form-container" class="hidden mb-8">
-                <div class="relative">
-                    <textarea id="comment-text" class="w-full bg-black bg-opacity-40 border border-yellow-900 border-opacity-50 p-4 pb-12 rounded-lg text-sm text-gray-200 focus:outline-none focus:border-yellow-600 focus:bg-opacity-60 transition-all resize-none shadow-inner" rows="3" placeholder="Оставить запись в личном деле инженера..."></textarea>
-                    <button onclick="postComment()" class="absolute bottom-3 right-3 px-6 py-2 bg-gradient-to-r from-[#8a4f1c] to-[#b87333] border border-[#e1c16e] text-white text-[10px] uppercase font-bold tracking-widest rounded shadow-[0_4px_15px_rgba(184,115,51,0.4)] hover:brightness-110 hover:-translate-y-0.5 transition-all">Записать</button>
                 </div>
             </div>
 
-            <div id="comments-list" class="space-y-4"></div>
-        </div>
+            <!-- СОЦИАЛЬНЫЕ СЕТИ -->
+            <div class="glass-panel p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4" id="prof-socials">
+                    <a id="link-discord" target="_blank" class="hidden text-2xl text-gray-600 hover:text-[#5865F2] transition-colors"><i class="fab fa-discord"></i></a>
+                    <a id="link-telegram" target="_blank" class="hidden text-2xl text-gray-600 hover:text-[#0088cc] transition-colors"><i class="fab fa-telegram"></i></a>
+                    <a id="link-github" target="_blank" class="hidden text-2xl text-gray-600 hover:text-white transition-colors"><i class="fab fa-github"></i></a>
+                    <a id="link-tiktok" target="_blank" class="hidden text-2xl text-gray-600 hover:text-[#ff0050] transition-colors"><i class="fab fa-tiktok"></i></a>
+                    <span id="no-socials" class="text-[10px] text-gray-500 uppercase tracking-widest italic">Связи не установлены</span>
+                </div>
+                <button id="edit-socials-btn" onclick="openEditModal()" class="hidden btn-terminal px-4 py-2 rounded text-[10px]">
+                    <i class="fas fa-cog mr-2"></i> Настроить терминал связи
+                </button>
+            </div>
+
+            <!-- БОРТОВОЙ ЖУРНАЛ (КОММЕНТАРИИ) -->
+            <div class="crt-monitor flex-grow">
+                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">COMM_LOG_STREAMS</div>
+                <div class="crt-screen p-6 flex flex-col h-full min-h-[300px]">
+                    
+                    <div id="comment-form-container" class="hidden mb-6">
+                        <div class="flex gap-2">
+                            <input type="text" id="comment-text" placeholder="Введите запись в журнал..." class="flex-grow bg-black border border-[#222] rounded px-3 py-2 text-xs text-yellow-600 focus:outline-none focus:border-yellow-700">
+                            <button onclick="postComment()" class="btn-terminal px-6 rounded">ЗАПИСАТЬ</button>
+                        </div>
+                    </div>
+                    
+                    <div id="comments-list" class="space-y-4 max-h-[350px] overflow-y-auto pr-2 crt-chat-scroll">
+                        <div class="animate-pulse space-y-4 opacity-50">
+                            <div class="h-10 bg-[#111] rounded w-full"></div>
+                            <div class="h-10 bg-[#111] rounded w-3/4"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
     </main>
 
-    <div id="edit-modal" class="hidden fixed inset-0 z-[999] bg-black bg-opacity-80 flex justify-center items-center backdrop-blur-sm transition-opacity"> <!-- Модальное окно для редактирования социальных сетей -->
-        <div class="glass-panel p-8 rounded-xl max-w-md w-full border-t-4 border-yellow-600 relative shadow-2xl">
-            <button onclick="closeEditModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button>
-            <h3 class="text-xl text-yellow-500 uppercase mb-4 font-bold border-b border-yellow-900 pb-2">Каналы связи</h3>
-            
-            <div class="space-y-4">
-                <div>
-                    <label class="text-[10px] uppercase text-gray-400 block mb-1"><i class="fab fa-discord text-indigo-400 mr-1"></i> Discord (Ник)</label>
-                    <input type="text" id="edit-discord" placeholder="Например: ILHAL#1234" class="w-full bg-black bg-opacity-50 border border-gray-700 p-2 rounded text-sm text-white focus:border-indigo-500 focus:outline-none transition-colors">
-                </div>
-                <div>
-                    <label class="text-[10px] uppercase text-gray-400 block mb-1"><i class="fab fa-telegram text-blue-400 mr-1"></i> Telegram (@username)</label>
-                    <input type="text" id="edit-telegram" placeholder="@username" class="w-full bg-black bg-opacity-50 border border-gray-700 p-2 rounded text-sm text-white focus:border-blue-500 focus:outline-none transition-colors">
-                </div>
-                <div>
-                    <label class="text-[10px] uppercase text-gray-400 block mb-1"><i class="fab fa-github text-white mr-1"></i> GitHub (Ник или ссылка)</label>
-                    <input type="text" id="edit-github" placeholder="ILHAL" class="w-full bg-black bg-opacity-50 border border-gray-700 p-2 rounded text-sm text-white focus:border-white focus:outline-none transition-colors">
-                </div>
-                <div>
-                    <label class="text-[10px] uppercase text-gray-400 block mb-1"><i class="fab fa-tiktok text-pink-500 mr-1"></i> TikTok (@username)</label>
-                    <input type="text" id="edit-tiktok" placeholder="@username" class="w-full bg-black bg-opacity-50 border border-gray-700 p-2 rounded text-sm text-white focus:border-pink-500 focus:outline-none transition-colors">
-                </div>
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-50 mt-auto z-10">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-[10px] text-gray-600 uppercase tracking-widest">&copy; 2026 AERONAUTICS. ТЕРМИНАЛ ЗАКРЫТОГО ТИПА.</p>
+        </div>
+    </footer>
+
+    <!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-[999] bg-black bg-opacity-90 flex justify-center items-center backdrop-blur-md p-4">
+        <div class="glass-panel w-full max-w-sm">
+            <h3 class="crt-text text-xl font-bold mb-6 uppercase border-b border-[#222] pb-2">Калибровка каналов</h3>
+            <div class="space-y-4 mb-8">
+                <input type="text" id="edit-discord" placeholder="Discord ID" class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                <input type="text" id="edit-telegram" placeholder="Telegram @nick" class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                <input type="text" id="edit-github" placeholder="GitHub user" class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                <input type="text" id="edit-tiktok" placeholder="TikTok @nick" class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors">
             </div>
-            
-            <button onclick="saveSocials()" class="mt-6 w-full py-3 bg-yellow-700 bg-opacity-80 border border-yellow-500 text-white font-bold uppercase text-xs rounded hover:bg-yellow-600 transition-colors shadow-[0_0_15px_rgba(184,115,51,0.3)]">
-                <i class="fas fa-save mr-1"></i> Сохранить в базу
-            </button>
+            <div class="flex gap-3">
+                <button onclick="closeEditModal()" class="flex-1 py-2 text-[10px] text-gray-500 uppercase font-bold border border-gray-800 rounded hover:bg-gray-800 transition-colors">Отмена</button>
+                <button onclick="saveSocials()" class="flex-1 btn-terminal py-2 rounded">СОХРАНИТЬ</button>
+            </div>
         </div>
     </div>
 
+    <!-- КОНТЕЙНЕР ДЛЯ СТЭНЛИ -->
+    <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[999] pointer-events-none flex items-end gap-4"></div>
+
     <script>
-        let skinViewer; // Объект для отображения 3D-скина
         const urlParams = new URLSearchParams(window.location.search);
         const targetUser = urlParams.get('user');
-        
-        function escapeHTML(str) { return str ? str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])) : ''; }
+        let skinViewer;
 
-        function updateReputationUI(repValue) {
-            const circle = document.getElementById('rep-circle');
-            const repText = document.getElementById('rep-value');
-            const maxRep = 100; 
-            const percent = Math.max(0, Math.min(maxRep, repValue));
-            const circumference = 377;
-            const offset = circumference - (percent / 100) * circumference;
-            
-            if (repValue < 0) { circle.style.stroke = "#FF4444"; repText.style.color = "#FF4444"; } 
-            else if (repValue > 50) { circle.style.stroke = "#00FFAA"; repText.style.color = "#00FFAA"; }
-            
-            setTimeout(() => {
-                circle.style.strokeDashoffset = offset;
-                let currentCount = 0;
-                const interval = setInterval(() => {
-                    if (currentCount >= Math.abs(repValue)) { clearInterval(interval); repText.innerText = repValue; } 
-                    else { currentCount++; repText.innerText = repValue < 0 ? "-" + currentCount : currentCount; }
-                }, 20); 
-            }, 300);
-        }
-
-        // Отображение кнопок социальных сетей
-        function renderSocials(data) {
-            const container = document.getElementById('prof-socials');
-            let html = '';
-            
-            if (data.discord) html += `<span class="bg-indigo-900 bg-opacity-30 border border-indigo-500 text-indigo-300 px-3 py-1.5 rounded text-xs flex items-center"><i class="fab fa-discord mr-2 text-sm"></i> ${escapeHTML(data.discord)}</span>`;
-            if (data.telegram) {
-                const tgLink = data.telegram.includes('t.me') ? escapeHTML(data.telegram) : `https://t.me/${escapeHTML(data.telegram).replace('@', '')}`;
-                html += `<a href="${tgLink}" target="_blank" class="bg-blue-900 bg-opacity-30 border border-blue-500 text-blue-300 px-3 py-1.5 rounded text-xs hover:bg-opacity-50 transition-colors flex items-center"><i class="fab fa-telegram mr-2 text-sm"></i> Telegram</a>`;
-            }
-            if (data.github) {
-                const ghLink = data.github.includes('http') ? escapeHTML(data.github) : `https://github.com/${escapeHTML(data.github)}`;
-                html += `<a href="${ghLink}" target="_blank" class="bg-gray-800 bg-opacity-50 border border-gray-500 text-gray-300 px-3 py-1.5 rounded text-xs hover:bg-opacity-80 transition-colors flex items-center"><i class="fab fa-github mr-2 text-sm"></i> GitHub</a>`;
-            }
-            if (data.tiktok) {
-                const ttLink = data.tiktok.includes('tiktok.com') ? escapeHTML(data.tiktok) : `https://tiktok.com/@${escapeHTML(data.tiktok).replace('@', '')}`;
-                html += `<a href="${ttLink}" target="_blank" class="bg-pink-900 bg-opacity-20 border border-pink-500 text-pink-300 px-3 py-1.5 rounded text-xs hover:bg-opacity-50 transition-colors flex items-center"><i class="fab fa-tiktok mr-2 text-sm"></i> TikTok</a>`;
-            }
-
-            container.innerHTML = html === '' ? '<span class="text-xs text-gray-600 italic">Связи не установлены...</span>' : html;
-        }
-        // Инициализация страницы профиля
+        // --- ИНИЦИАЛИЗАЦИЯ ПРОФИЛЯ ---
         async function init() {
             try {
                 const endpoint = targetUser ? `/api/user/${targetUser}` : `/api/profile`;
-                const response = await fetch(endpoint);
-                if (!response.ok) { window.location.href = 'index.html'; return; }
-                const data = await response.json();
+                const res = await fetch(endpoint);
+                if (!res.ok) { window.location.href = 'index.html'; return; }
+                const data = await res.json();
 
-                document.getElementById('prof-name').innerText = data.username.toUpperCase();
-                document.getElementById('prof-blocks').innerText = data.blocks_broken;
-                document.getElementById('prof-time').innerText = data.playtime;
+                // Заполняем данные
+                document.getElementById('prof-name').innerText = data.username;
+                document.getElementById('prof-blocks').innerText = data.blocks_broken || 0;
+                document.getElementById('prof-time').innerText = data.playtime || '0 ч. 0 м.';
                 document.getElementById('prof-custom-rank').innerText = data.custom_rank || 'Инженер';
                 document.getElementById('prof-paid-rank').innerText = data.paid_rank || 'Гражданин';
                 
                 updateReputationUI(data.reputation || 0);
-                renderSocials(data);
+                updateSocialIcons(data);
 
+                // Загрузка 3D-скина
                 skinViewer = new skinview3d.SkinViewer({
-                    canvas: document.createElement("canvas"), width: 220, height: 350,
+                    canvas: document.createElement("canvas"), width: 200, height: 350,
                     skin: `https://mc-heads.net/skin/${data.username}`
                 });
                 document.getElementById('skin-container').appendChild(skinViewer.canvas);
-                skinViewer.animation = new skinview3d.WalkingAnimation();
-                skinViewer.autoRotate = true;
+                skinViewer.autoRotate = true; 
+                skinViewer.autoRotateSpeed = 0.5;
 
-                const meRes = await fetch('/api/profile');
+                // Проверка кто смотрит (для отображения кнопок)
+                const meRes = await fetch('/api/profile/me');
+                const authSection = document.getElementById('auth-section');
+                
                 if (meRes.ok) {
                     const me = await meRes.json();
+                    authSection.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] text-gray-500 uppercase font-bold hidden sm:inline">Позывной:</span>
+                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
+                                <img src="https://mc-heads.net/avatar/${me.username}/24" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
+                                ${me.username}
+                            </a>
+                        </div>
+                    `;
+
                     document.getElementById('comment-form-container').classList.remove('hidden');
                     
-                    // Если просматривается чужой профиль
                     if (targetUser && targetUser.toLowerCase() !== me.username.toLowerCase()) {
+                        // Чужой профиль
                         updateFriendButton(targetUser);
                     } else {
-                        // Если это МОЙ профиль
+                        // Мой профиль
                         document.getElementById('logout-btn').classList.remove('hidden');
                         document.getElementById('edit-socials-btn').classList.remove('hidden');
-                        
-                        // Предзаполняем модальное окно
                         document.getElementById('edit-discord').value = data.discord || '';
                         document.getElementById('edit-telegram').value = data.telegram || '';
                         document.getElementById('edit-github').value = data.github || '';
                         document.getElementById('edit-tiktok').value = data.tiktok || '';
                     }
                 }
-                loadComments(data.username);
-            } catch (err) { console.error(err); }
-        }
-        
-        // Открытие модального окна редактирования социальных сетей
-        function openEditModal() { 
-            document.getElementById('edit-modal').classList.remove('hidden'); 
-            if(typeof playKeystroke === 'function') playKeystroke();
-        }
-        function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
-        // Сохранение изменений в социальных сетях
-        async function saveSocials() {
-            const btn = event.currentTarget;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Передача данных...';
-            btn.disabled = true;
-
-            const payload = {
-                discord: document.getElementById('edit-discord').value,
-                telegram: document.getElementById('edit-telegram').value,
-                github: document.getElementById('edit-github').value,
-                tiktok: document.getElementById('edit-tiktok').value,
-            };
-
-            try {
-                const res = await fetch('/api/profile/socials', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
                 
-                if(res.ok) {
-                    if(typeof playActionSound === 'function') playActionSound();
-                    closeEditModal();
-                    // Перезагрузка страницы для отображения обновленных данных
-                    window.location.reload(); 
-                }
-            } catch(e) {
-                console.error(e);
-                btn.innerHTML = '<i class="fas fa-times mr-1"></i> Ошибка';
+                loadComments(data.username);
+            } catch(e) { console.error(e); }
+        }
+
+        // --- ЛОГИКА ИНТЕРФЕЙСА ---
+        function updateReputationUI(val) {
+            const circle = document.getElementById('rep-circle');
+            const txt = document.getElementById('rep-value');
+            const percent = Math.min(100, Math.max(0, val));
+            const offset = 276 - (percent / 100) * 276;
+            
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 300); // Небольшая задержка для красивой анимации загрузки
+            
+            txt.innerText = val;
+            if (val < 0) circle.style.stroke = "#ff4444";
+        }
+
+        function updateSocialIcons(data) {
+            let hasSocials = false;
+            
+            if(data.discord) { 
+                const el = document.getElementById('link-discord');
+                el.classList.remove('hidden');
+                el.href = `https://discord.com/users/${data.discord}`;
+                hasSocials = true;
+            }
+            if(data.telegram) { 
+                const el = document.getElementById('link-telegram');
+                el.classList.remove('hidden');
+                el.href = `https://t.me/${data.telegram.replace('@', '')}`;
+                hasSocials = true;
+            }
+            if(data.github) { 
+                const el = document.getElementById('link-github');
+                el.classList.remove('hidden');
+                el.href = `https://github.com/${data.github}`;
+                hasSocials = true;
+            }
+            if(data.tiktok) { 
+                const el = document.getElementById('link-tiktok');
+                el.classList.remove('hidden');
+                el.href = `https://tiktok.com/@${data.tiktok.replace('@', '')}`;
+                hasSocials = true;
+            }
+            
+            if (hasSocials) {
+                document.getElementById('no-socials').classList.add('hidden');
             }
         }
-        
-        // Обновление кнопки "Друзья" в зависимости от статуса дружбы
+
+        // --- КОММЕНТАРИИ (БОРТОВОЙ ЖУРНАЛ) ---
+        async function loadComments(user) {
+            const res = await fetch(`/api/comments/${user}`);
+            const list = await res.json();
+            const container = document.getElementById('comments-list');
+            
+            if (!list || list.length === 0) {
+                container.innerHTML = '<p class="text-[10px] text-gray-600 italic uppercase">Журнал пуст. Записей нет.</p>';
+                return;
+            }
+
+            container.innerHTML = list.map(c => `
+                <div class="border-l-2 border-yellow-900 pl-4 py-2 bg-white bg-opacity-[0.02] hover:bg-opacity-5 transition-colors">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-[10px] font-bold crt-text uppercase cursor-pointer hover:underline" onclick="window.location.href='profile.html?user=${c.author}'">${c.author}</span>
+                        <span class="text-[8px] text-gray-700 font-mono">${new Date(c.created_at).toLocaleDateString('ru-RU')}</span>
+                    </div>
+                    <p class="text-xs text-gray-400 whitespace-pre-wrap">${c.comment_text}</p>
+                </div>
+            `).join('');
+        }
+
+        async function postComment() {
+            const text = document.getElementById('comment-text').value;
+            if(!text.trim()) return;
+            const res = await fetch('/api/comments', {
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetUsername: targetUser || document.getElementById('prof-name').innerText, text })
+            });
+            if(res.ok) { 
+                document.getElementById('comment-text').value = ''; 
+                if(typeof playActionSound === 'function') playActionSound();
+                loadComments(targetUser || document.getElementById('prof-name').innerText); 
+            }
+        }
+
+        // --- СИСТЕМА ДРУЗЕЙ ---
         async function updateFriendButton(username) {
             const res = await fetch(`/api/friends/status/${username}`);
             const { status } = await res.json();
             const btn = document.getElementById('friend-btn');
-            const chatBtn = document.getElementById('chat-btn');
+            const cBtn = document.getElementById('chat-btn');
             btn.classList.remove('hidden');
-            switch(status) {
-                case 'none': btn.innerHTML = '<i class="fas fa-user-plus mr-1"></i> В контакты'; break;
-                case 'sent_request': btn.innerHTML = '<i class="fas fa-clock mr-1"></i> Запрос отправлен'; btn.disabled = true; break;
-                case 'received_request': btn.innerHTML = '<i class="fas fa-check mr-1"></i> Принять запрос'; break;
-                case 'friends': 
-                    btn.innerHTML = '<i class="fas fa-user-friends mr-1"></i> (Друзья)'; 
-                    btn.classList.add('border-green-600', 'text-green-500'); btn.disabled = true;
-                    chatBtn.classList.remove('hidden'); break;
+            
+            if(status === 'none') {
+                btn.innerHTML = '<i class="fas fa-user-plus mr-2"></i> В Контакты';
+            } else if(status === 'sent_request') { 
+                btn.innerHTML = 'ОЖИДАНИЕ...'; btn.disabled = true; 
+            } else if(status === 'received_request') {
+                btn.innerHTML = '<i class="fas fa-check mr-2"></i> Принять запрос';
+            } else if(status === 'friends') { 
+                btn.innerHTML = '<i class="fas fa-user-check mr-2"></i> В Агентах'; 
+                btn.disabled = true; 
+                btn.classList.add('border-green-600', 'text-green-500');
+                cBtn.classList.remove('hidden');
             }
         }
-        // Обработка запроса на добавление в друзья
+
         async function handleFriendRequest() {
-            const res = await fetch('/api/friends/request', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ targetUsername: targetUser })
+            const res = await fetch('/api/friends/request', { 
+                method: 'POST', 
+                headers: {'Content-Type':'application/json'}, 
+                body: JSON.stringify({targetUsername: targetUser}) 
             });
-            if (res.ok) updateFriendButton(targetUser);
-        }
-        // Загрузка и отображение комментариев профиля
-        async function loadComments(username) {
-            const res = await fetch(`/api/comments/${username}`);
-            const comments = await res.json();
-            const list = document.getElementById('comments-list');
-            list.innerHTML = comments.length ? comments.map(c => `
-                <div class="bg-black bg-opacity-30 border-l-2 p-4 rounded-r-lg shadow-sm transition-colors hover:bg-opacity-50" style="border-color: var(--copper);">
-                    <div class="flex justify-between items-center mb-2 border-b border-white border-opacity-5 pb-2">
-                        <span class="text-[11px] text-yellow-600 font-bold uppercase tracking-widest cursor-pointer hover:text-yellow-400" onclick="window.location.href='profile.html?user=${c.author}'">
-                            <i class="fas fa-user-circle mr-1"></i> ${c.author}
-                        </span>
-                        <span class="text-[9px] text-gray-500 font-mono">${new Date(c.created_at).toLocaleString()}</span>
-                    </div>
-                    <p class="text-sm text-gray-300 leading-relaxed">${c.comment_text}</p>
-                </div>
-            `).join('') : '<p class="text-xs text-gray-600 italic">Записей пока нет.</p>';
-        }
-        // Отправка нового комментария
-        async function postComment() {
-            const text = document.getElementById('comment-text').value;
-            const userToComment = targetUser || document.getElementById('prof-name').innerText.toLowerCase();
-            if (!text) return;
-            const res = await fetch('/api/comments', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ targetUsername: userToComment, text })
-            });
-            if (res.ok) { document.getElementById('comment-text').value = ''; loadComments(userToComment); }
-        }
-        // Выход из системы
-        async function logout() { await fetch('/api/logout', { method: 'POST' }); window.location.href = 'index.html'; }
-        
-        init(); // Инициализация страницы
-        // Инициализация анимации Matrix Wave (дублирование, можно удалить)
-        function initMatrixWave() {
-            const canvas = document.getElementById('matrix-wave');
-            const ctx = canvas.getContext('2d');
-            let width, height;
-            function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
-            window.addEventListener('resize', resize); resize();
-            const gridSize = 40; const waveSpeed = 0.002; const waveLength = 0.03; 
-            function draw() {
-                ctx.fillStyle = 'rgba(13, 13, 13, 0.3)'; ctx.fillRect(0, 0, width, height);
-                const time = Date.now() * waveSpeed;
-                for (let x = 0; x < width; x += gridSize) {
-                    for (let y = 0; y < height; y += gridSize) {
-                        const wave = Math.sin(x * waveLength + y * waveLength + time);
-                        let level = Math.floor((wave + 1) * 2); 
-                        const offsetY = level * 3;
-                        const opacity = 0.05 + (level * 0.05); 
-                        ctx.strokeStyle = `rgba(184, 115, 51, ${opacity})`; ctx.lineWidth = 1;
-                        ctx.beginPath(); ctx.rect(x, y - offsetY, gridSize, gridSize); ctx.stroke();
-                        if (level > 1) { ctx.fillStyle = `rgba(225, 193, 110, ${opacity * 0.8})`; ctx.fillRect(x, y - offsetY, gridSize, 2); }
-                    }
-                }
-                requestAnimationFrame(draw);
+            if(res.ok) {
+                if(typeof playActionSound === 'function') playActionSound();
+                updateFriendButton(targetUser);
             }
-            draw();
         }
-        initMatrixWave();
+
+        // --- НАСТРОЙКИ (МОДАЛКА И ВЫХОД) ---
+        function openEditModal() { document.getElementById('edit-modal').classList.remove('hidden'); if(typeof playKeystroke==='function') playKeystroke(); }
+        function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
+
+        async function saveSocials() {
+            const payload = {
+                discord: document.getElementById('edit-discord').value,
+                telegram: document.getElementById('edit-telegram').value,
+                github: document.getElementById('edit-github').value,
+                tiktok: document.getElementById('edit-tiktok').value
+            };
+            const res = await fetch('/api/profile/socials', { 
+                method: 'POST', 
+                headers: {'Content-Type':'application/json'}, 
+                body: JSON.stringify(payload) 
+            });
+            if(res.ok) {
+                if(typeof playActionSound === 'function') playActionSound();
+                window.location.reload();
+            }
+        }
+
+        async function logout() { 
+            await fetch('/api/logout', {method:'POST'}); 
+            window.location.href='index.html'; 
+        }
+
+        init();
     </script>
     
+    <!-- ПОДКЛЮЧАЕМ ВСЕ НАШИ МЕХАНИЗМЫ -->
+    <script src="/matrix.js"></script>
     <script src="/audio.js"></script>
     <script src="/stanley.js"></script>
 </body>
