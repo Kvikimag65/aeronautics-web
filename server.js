@@ -34,8 +34,8 @@ app.use(helmet({ contentSecurityPolicy: false }));
 
 // Настройка Rate Limit для защиты от спама и DDoS.
 const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, 
-    max: 300, 
+    windowMs: 15 * 60 * 1000,
+    max: 300,
     message: { error: 'Обнаружена подозрительная активность. Доступ к терминалу временно заблокирован.' }
 });
 
@@ -49,8 +49,8 @@ const loginLimiter = rateLimit({
 app.use(express.json());
 // ПРАВКА 1: Учим сервер понимать данные из HTML-форм (URL-encoded)
 app.use(express.urlencoded({ extended: true }));
-// Отдача статических файлов из папки 'public'
-app.use(express.static(path.join(__dirname, 'public')));
+// Отдача статических файлов со скрытием .html
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 // Настройка сессий
 app.use(session({
@@ -127,7 +127,7 @@ app.get('/api/profile', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Нет доступа' });
     try {
         const query = `
-            SELECT a.username, a.custom_rank, a.paid_rank, a.reputation, a.discord, a.github, a.telegram, a.tiktok, s.blocks_broken, s.playtime 
+            SELECT a.username, a.custom_rank, a.paid_rank, a.reputation, a.balance, a.discord, a.github, a.telegram, a.tiktok, s.blocks_broken, s.playtime 
             FROM authme a LEFT JOIN player_stats s ON a.username = s.username WHERE a.id = ? LIMIT 1
         `;
         const [rows] = await pool.execute(query, [req.session.userId]);
@@ -136,7 +136,7 @@ app.get('/api/profile', async (req, res) => {
         const totalSec = u.playtime || 0;
         res.json({
             username: u.username, custom_rank: u.custom_rank, paid_rank: u.paid_rank,
-            reputation: u.reputation || 0, blocks_broken: u.blocks_broken || 0,
+            reputation: u.reputation || 0, balance: u.balance || 0, blocks_broken: u.blocks_broken || 0,
             playtime: `${Math.floor(totalSec / 3600)} ч ${Math.floor((totalSec % 3600) / 60)} м`,
             discord: u.discord,
             github: u.github,
@@ -150,15 +150,15 @@ app.get('/api/profile', async (req, res) => {
 app.post('/api/profile/socials', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     const { discord, github, telegram, tiktok } = req.body;
-    
+
     try {
         await pool.execute(
             'UPDATE authme SET discord = ?, github = ?, telegram = ?, tiktok = ? WHERE id = ?',
             [discord || null, github || null, telegram || null, tiktok || null, req.session.userId]
         );
         res.json({ success: true });
-    } catch (err) { 
-        res.status(500).json({ error: 'Ошибка сохранения контактов' }); 
+    } catch (err) {
+        res.status(500).json({ error: 'Ошибка сохранения контактов' });
     }
 });
 
@@ -169,7 +169,7 @@ app.get('/api/news', async (req, res) => {
         res.json(news);
     } catch (err) { res.status(500).json({ error: 'Сбой загрузки' }); }
 });
- 
+
 // API-маршрут для поиска пользователей по никнейму
 app.get('/api/search', async (req, res) => {
     const { query } = req.query;
@@ -180,18 +180,27 @@ app.get('/api/search', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка поиска' }); }
 });
 
-app.get('/api/comments/:username', async (req, res) => {
+app.get('/api/user/:username', async (req, res) => {
     try {
         const query = `
-            SELECT c.comment_text, c.created_at, a.username as author 
-            FROM profile_comments c JOIN authme a ON c.author_id = a.id
-            JOIN authme p ON c.profile_id = p.id WHERE p.username = ? ORDER BY c.created_at DESC
+            SELECT a.username, a.custom_rank, a.paid_rank, a.reputation, a.balance, a.discord, a.github, a.telegram, a.tiktok, s.blocks_broken, s.playtime 
+            FROM authme a LEFT JOIN player_stats s ON a.username = s.username WHERE a.username = ? LIMIT 1
         `;
         const [rows] = await pool.execute(query, [req.params.username]);
-        res.json(rows);
-    } catch (err) { res.status(500).json({ error: 'Ошибка загрузки записей' }); }
+        if (rows.length === 0) return res.status(404).json({ error: 'Игрок не найден' });
+        const u = rows[0];
+        const totalSec = u.playtime || 0;
+        res.json({
+            username: u.username, custom_rank: u.custom_rank, paid_rank: u.paid_rank,
+            reputation: u.reputation || 0, balance: u.balance || 0, blocks_broken: u.blocks_broken || 0,
+            playtime: `${Math.floor(totalSec / 3600)} ч ${Math.floor((totalSec % 3600) / 60)} м`,
+            discord: u.discord,
+            github: u.github,
+            telegram: u.telegram,
+            tiktok: u.tiktok
+        });
+    } catch (err) { res.status(500).json({ error: 'Ошибка сервера' }); }
 });
-
 // API-маршрут для добавления комментария к профилю пользователя
 app.post('/api/comments', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
@@ -294,14 +303,14 @@ app.get('/api/messages/latest', async (req, res) => {
             ORDER BY m.created_at DESC LIMIT 1
         `;
         const [rows] = await pool.execute(query, [req.session.userId]);
-        
+
         if (rows.length > 0) {
             res.json(rows[0]);
         } else {
             res.json(null);
         }
-    } catch (err) { 
-        res.status(500).json({ error: 'Ошибка БД' }); 
+    } catch (err) {
+        res.status(500).json({ error: 'Ошибка БД' });
     }
 });
 
@@ -316,16 +325,16 @@ app.get('/api/leaderboard', async (req, res) => {
             LIMIT 5
         `;
         const [rows] = await pool.execute(query);
-        
+
         const leaderboard = rows.map(u => ({
             username: u.username,
             reputation: u.reputation || 0,
             hours: Math.floor((u.playtime || 0) / 3600)
         }));
-        
+
         res.json(leaderboard);
-    } catch (err) { 
-        res.status(500).json({ error: 'Ошибка базы данных' }); 
+    } catch (err) {
+        res.status(500).json({ error: 'Ошибка базы данных' });
     }
 });
 
@@ -379,7 +388,7 @@ app.put('/api/messages/:id', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Доступ закрыт' });
     const safeText = req.body.newText ? xss(req.body.newText) : '';
     try {
-        await pool.execute('UPDATE direct_messages SET message_text = ? WHERE id = ? AND sender_id = ?', 
+        await pool.execute('UPDATE direct_messages SET message_text = ? WHERE id = ? AND sender_id = ?',
             [safeText + ' (изменено)', req.params.id, req.session.userId]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: 'Сбой БД' }); }
@@ -453,91 +462,317 @@ app.get('/api/groups/history/:groupId', async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Сбой чтения архива' }); }
 });
 
+// ==========================================
+// ЕЖЕНЕДЕЛЬНЫЕ КВОТЫ (ЗАДАНИЯ)
+// ==========================================
+app.post('/api/quota/claim', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    try {
+        const [users] = await pool.execute('SELECT username, weekly_quota_claimed FROM authme WHERE id = ?', [req.session.userId]);
+        if (users.length === 0) return res.status(404).json({ error: 'Инженер не найден' });
+
+        // 1. Проверяем, не брал ли он квоту
+        if (users[0].weekly_quota_claimed) {
+            return res.status(400).json({ error: 'Квота на этой неделе уже получена!' });
+        }
+
+        // 2. Проверяем статистику (выполнил ли он условие: 1 час в игре)
+        const [stats] = await pool.execute('SELECT playtime FROM player_stats WHERE username = ?', [users[0].username]);
+        if (stats.length === 0 || stats[0].playtime < 3600) {
+            return res.status(400).json({ error: 'Условие не выполнено: Отработайте минимум 1 час в Цеху!' });
+        }
+
+        // 3. Выдаем награду и ставим галочку
+        await pool.execute('UPDATE authme SET balance = balance + 500, weekly_quota_claimed = TRUE WHERE id = ?', [req.session.userId]);
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: 'Сбой выдачи квоты' }); }
+});
+
+// === КОНТРАКТЫ (СМАРТ-СИСТЕМА И ЭСКРОУ) ===
+
 app.get('/api/contracts', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
-        const [contracts] = await pool.execute("SELECT * FROM contracts ORDER BY FIELD(status, 'open', 'in_progress', 'completed'), created_at DESC");
+        const [contracts] = await pool.execute("SELECT * FROM contracts ORDER BY FIELD(status, 'open', 'in_progress', 'review', 'completed'), created_at DESC");
         res.json(contracts);
     } catch (err) { res.status(500).json({ error: 'Ошибка чтения доски' }); }
 });
 
-// ПРАВКА 2: Добавлено upload.none() для парсинга FormData без файлов
-app.post('/api/contracts/create', upload.none(), async (req, res) => {
+// СОЗДАНИЕ: Списание шекелей
+app.post('/api/contracts/create', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
-    
-    // Теперь req.body.title точно существует!
+
     const safeTitle = xss(req.body.title);
     const safeDesc = xss(req.body.description);
     const safeReward = req.body.reward ? xss(req.body.reward) : 'Уважение Цеха';
+    const price = parseInt(req.body.price) || 0;
+    const deadlineHours = parseInt(req.body.deadline_hours) || 24;
 
     try {
-        const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
+        const [users] = await pool.execute('SELECT username, balance, reputation FROM authme WHERE id = ?', [req.session.userId]);
         if (users.length === 0) return res.status(404).json({ error: 'Инженер не найден' });
-        await pool.execute('INSERT INTO contracts (title, description, reward, creator_name) VALUES (?, ?, ?, ?)',
-            [safeTitle, safeDesc, safeReward, users[0].username]);
+
+        // Проверяем и списываем шекели
+        if (users[0].balance < price) return res.status(400).json({ error: 'Недостаточно шекелей на счете!' });
+
+        await pool.execute('UPDATE authme SET balance = balance - ? WHERE id = ?', [price, req.session.userId]);
+        await pool.execute('INSERT INTO contracts (title, description, reward, price, deadline_hours, creator_name) VALUES (?, ?, ?, ?, ?, ?)',
+            [safeTitle, safeDesc, safeReward, price, deadlineHours, users[0].username]);
+
         res.json({ success: true });
-    } catch (err) { res.status(500).json({ error: 'Сбой публикации контракта' }); }
+    } catch (err) {
+        console.error("ОШИБКА СОЗДАНИЯ КОНТРАКТА:", err);
+        res.status(500).json({ error: 'Сбой публикации контракта' });
+    }
 });
 
+// ВЗЯТЬ В РАБОТУ: Запуск таймера
 app.put('/api/contracts/:id/take', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
         const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
-        await pool.execute('UPDATE contracts SET status = "in_progress", assignee_name = ? WHERE id = ? AND status = "open"', [users[0].username, req.params.id]);
+        await pool.execute('UPDATE contracts SET status = "in_progress", assignee_name = ?, accepted_at = CURRENT_TIMESTAMP WHERE id = ? AND status = "open"', [users[0].username, req.params.id]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: 'Сбой принятия контракта' }); }
 });
 
-// 1. Исполнитель отправляет контракт НА ПРОВЕРКУ
+// СДАТЬ НА ПРОВЕРКУ (Фиксируем время, чтобы таймер остановился)
 app.put('/api/contracts/:id/review', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
         const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
-        // Только исполнитель может отправить на проверку
-        await pool.execute('UPDATE contracts SET status = "review" WHERE id = ? AND assignee_name = ? AND status = "in_progress"', [req.params.id, users[0].username]);
+        // Записываем CURRENT_TIMESTAMP в reviewed_at
+        await pool.execute('UPDATE contracts SET status = "review", reviewed_at = CURRENT_TIMESTAMP WHERE id = ? AND assignee_name = ? AND status = "in_progress"', [req.params.id, users[0].username]);
         res.json({ success: true });
-    } catch (err) { res.status(500).json({ error: 'Сбой отправки на проверку' }); }
+    } catch (err) {
+        console.error("ОШИБКА ОТПРАВКИ НА ПРОВЕРКУ:", err);
+        res.status(500).json({ error: 'Сбой отправки на проверку' });
+    }
 });
 
-// 2. Заказчик ПРИНИМАЕТ работу (+1 к репутации исполнителя)
+// ПРИНЯТЬ РАБОТУ (Успех): Выплата шекелей и репутации
 app.put('/api/contracts/:id/approve', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    const rating = parseInt(req.body.rating) || 5;
+
     try {
         const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
-        // Проверяем, что кликает именно заказчик
-        const [contract] = await pool.execute('SELECT assignee_name FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, users[0].username]);
-        
-        if (contract.length > 0) {
-            const assignee = contract[0].assignee_name;
-            // Закрываем контракт
-            await pool.execute('UPDATE contracts SET status = "completed" WHERE id = ?', [req.params.id]);
-            // Начисляем репутацию исполнителю!
-            await pool.execute('UPDATE authme SET reputation = reputation + 1 WHERE username = ?', [assignee]);
-            res.json({ success: true });
-        } else {
-            res.status(403).json({ error: 'Нет прав или неверный статус' });
+        const creatorName = users[0].username;
+
+        const [contracts] = await pool.execute('SELECT * FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, creatorName]);
+        if (contracts.length === 0) return res.status(403).json({ error: 'Нет прав или неверный статус' });
+
+        const contract = contracts[0];
+        const assignee = contract.assignee_name;
+
+        const [executors] = await pool.execute('SELECT reputation, penalty_step FROM authme WHERE username = ?', [assignee]);
+        if (executors.length === 0) return res.status(404).json({ error: 'Исполнитель не найден' });
+
+        let currentRep = executors[0].reputation || 0;
+        let currentPenalty = executors[0].penalty_step || 5;
+
+        // Безопасный расчет дедлайна
+        let isLate = false;
+        if (contract.accepted_at) {
+            // Берем время сдачи. Если его нет (старый контракт) - берем текущее время
+            const endTime = contract.reviewed_at ? new Date(contract.reviewed_at).getTime() : Date.now();
+            const hoursTaken = (endTime - new Date(contract.accepted_at).getTime()) / (1000 * 60 * 60);
+            isLate = hoursTaken > (contract.deadline_hours || 24);
         }
-    } catch (err) { res.status(500).json({ error: 'Сбой принятия контракта' }); }
+
+        if (isLate) currentRep = Math.max(-50, currentRep - 5); // Штраф за просрочку
+
+        const newRep = Math.min(50, currentRep + rating);
+        const newPenalty = Math.max(5, currentPenalty - 5); // Снижаем шаг штрафа
+
+        // Встроенная математика бонусов корпорации
+        let bonusMulti = 0;
+        if (newRep >= 50) bonusMulti = 0.15;
+        else if (newRep >= 40) bonusMulti = 0.12;
+        else if (newRep >= 30) bonusMulti = 0.10;
+        else if (newRep >= 20) bonusMulti = 0.05;
+        else if (newRep >= 10) bonusMulti = 0.02;
+        else if (newRep <= -50) bonusMulti = -0.20;
+        else if (newRep <= -40) bonusMulti = -0.15;
+        else if (newRep <= -30) bonusMulti = -0.12;
+        else if (newRep <= -20) bonusMulti = -0.10;
+        else if (newRep <= -5) bonusMulti = -0.02;
+
+        const payout = Math.floor((contract.price || 0) * (1 + bonusMulti));
+
+        await pool.execute('UPDATE contracts SET status = "completed", rating = ? WHERE id = ?', [rating, contract.id]);
+        await pool.execute('UPDATE authme SET reputation = ?, penalty_step = ?, balance = balance + ? WHERE username = ?', [newRep, newPenalty, payout, assignee]);
+
+        res.json({ success: true, isLate });
+    } catch (err) {
+        console.error("ОШИБКА ПРИЕМКИ КОНТРАКТА:", err);
+        res.status(500).json({ error: 'Сбой принятия контракта' });
+    }
 });
 
-// 3. Заказчик ОТКЛОНЯЕТ работу (-1 к репутации, возврат в работу)
+// ОТКЛОНИТЬ РАБОТУ (Брак / Обман): Штраф и возврат средств
 app.put('/api/contracts/:id/reject', async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
     try {
         const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
-        const [contract] = await pool.execute('SELECT assignee_name FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, users[0].username]);
-        
-        if (contract.length > 0) {
-            const assignee = contract[0].assignee_name;
-            // Возвращаем статус "В работе" (или можно сделать "open", чтобы отдать другому)
-            await pool.execute('UPDATE contracts SET status = "in_progress" WHERE id = ?', [req.params.id]);
-            // Снимаем репутацию за плохую работу!
-            await pool.execute('UPDATE authme SET reputation = reputation - 1 WHERE username = ?', [assignee]);
-            res.json({ success: true });
-        } else {
-            res.status(403).json({ error: 'Нет прав или неверный статус' });
+        const creatorName = users[0].username;
+
+        const [contracts] = await pool.execute('SELECT * FROM contracts WHERE id = ? AND creator_name = ? AND status = "review"', [req.params.id, creatorName]);
+        if (contracts.length === 0) return res.status(403).json({ error: 'Нет прав' });
+
+        const contract = contracts[0];
+        const assignee = contract.assignee_name;
+
+        const [executors] = await pool.execute('SELECT reputation, penalty_step FROM authme WHERE username = ?', [assignee]);
+        let currentRep = executors[0] ? (executors[0].reputation || 0) : 0;
+        let currentPenalty = executors[0] ? (executors[0].penalty_step || 5) : 5;
+
+        // Жесткий штраф в геометрической прогрессии
+        const newRep = Math.max(-50, currentRep - currentPenalty);
+        const newPenalty = Math.min(20, currentPenalty + 5);
+
+        // Возвращаем контракт в открытые, возвращаем шекели заказчику
+        await pool.execute('UPDATE contracts SET status = "open", assignee_name = NULL, accepted_at = NULL WHERE id = ?', [contract.id]);
+        await pool.execute('UPDATE authme SET reputation = ?, penalty_step = ? WHERE username = ?', [newRep, newPenalty, assignee]);
+        await pool.execute('UPDATE authme SET balance = balance + ? WHERE username = ?', [contract.price || 0, creatorName]);
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error("ОШИБКА ОТКЛОНЕНИЯ КОНТРАКТА:", err);
+        res.status(500).json({ error: 'Сбой отклонения контракта' });
+    }
+});
+
+// ==========================================
+// БОРТОВОЙ ЖУРНАЛ (ВОССТАНОВЛЕНИЕ КОММЕНТАРИЕВ)
+// ==========================================
+app.get('/api/comments/:username', async (req, res) => {
+    try {
+        const query = `
+            SELECT c.comment_text, c.created_at, a.username as author 
+            FROM profile_comments c JOIN authme a ON c.author_id = a.id
+            JOIN authme p ON c.profile_id = p.id WHERE p.username = ? ORDER BY c.created_at DESC
+        `;
+        const [rows] = await pool.execute(query, [req.params.username]);
+        res.json(rows);
+    } catch (err) { res.status(500).json({ error: 'Ошибка загрузки записей' }); }
+});
+
+app.post('/api/comments', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    const { targetUsername, text } = req.body;
+    const safeText = text ? xss(text) : ''; // Защита от хакеров
+    try {
+        const [users] = await pool.execute('SELECT id FROM authme WHERE username = ?', [targetUsername]);
+        if (users.length === 0) return res.status(404).json({ error: 'Цель не найдена' });
+        await pool.execute('INSERT INTO profile_comments (profile_id, author_id, comment_text) VALUES (?, ?, ?)',
+            [users[0].id, req.session.userId, safeText]);
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: 'Ошибка записи в журнал' }); }
+});
+
+// ==========================================
+// СКЛАД И РЫНОК (ТОРГОВАЯ ПЛОЩАДКА)
+// ==========================================
+app.get('/api/market', async (req, res) => {
+    try {
+        const [items] = await pool.execute('SELECT * FROM market_items ORDER BY created_at DESC');
+        res.json(items);
+    } catch (err) { res.status(500).json({ error: 'Сбой загрузки товаров' }); }
+});
+
+// ==========================================
+// СЕКРЕТНЫЙ ТЕРМИНАЛ (АДМИН-ПАНЕЛЬ)
+// ==========================================
+
+// 1. Промежуточный слой (Middleware) - Абсолютная защита
+const requireAdmin = async (req, res, next) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    try {
+        const [users] = await pool.execute('SELECT is_admin FROM authme WHERE id = ?', [req.session.userId]);
+        // Если игрока нет или is_admin равен 0 (false) - рубим соединение!
+        if (users.length === 0 || !users[0].is_admin) {
+            return res.status(403).json({ error: 'НЕСАНКЦИОНИРОВАННЫЙ ДОСТУП' });
         }
-    } catch (err) { res.status(500).json({ error: 'Сбой отклонения контракта' }); }
+        next(); // Пропускаем дальше, если это Админ
+    } catch (err) { res.status(500).json({ error: 'Сбой БД' }); }
+};
+
+// 2. Шлюз проверки (Пускать ли на страницу?)
+app.get('/api/admin/check', requireAdmin, (req, res) => {
+    res.json({ success: true });
+});
+
+// 3. Получить досье на всех инженеров
+app.get('/api/admin/users', requireAdmin, async (req, res) => {
+    try {
+        const [users] = await pool.execute('SELECT id, username, balance, reputation, custom_rank, is_admin FROM authme ORDER BY id DESC');
+        res.json(users);
+    } catch (err) { res.status(500).json({ error: 'Ошибка БД' }); }
+});
+
+// 4. Инструмент Бога (Изменить данные любого игрока)
+app.post('/api/admin/users/update', requireAdmin, async (req, res) => {
+    const { username, balance, reputation, custom_rank } = req.body;
+    try {
+        await pool.execute(
+            'UPDATE authme SET balance = ?, reputation = ?, custom_rank = ? WHERE username = ?',
+            [parseInt(balance) || 0, parseInt(reputation) || 0, custom_rank || null, username]
+        );
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: 'Ошибка обновления' }); }
+});
+// ==========================================
+// ДЕПАРТАМЕНТ ЭКОНОМИКИ (НАЛОГИ И ПЕНСИИ)
+// ==========================================
+
+async function processEconomyCycle() {
+    console.log('[ЭКОНОМИКА] Инициализация финансового цикла...');
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        // 1. СБОР НАЛОГОВ (5% со всех балансов, где больше 100 шекелей)
+        // Защищаем бедных инженеров (у кого < 100 ¤ налог не берем)
+        await connection.execute('UPDATE authme SET balance = balance - FLOOR(balance * 0.05) WHERE balance > 100');
+
+        // 2. ВЫПЛАТА ПЕНСИЙ И ЗАРПЛАТ
+        // Формула: 50 базовых шекелей + (Репутация * 2). 
+        // Пример: Игрок с репутацией 50 получит 150 ¤. Бракодел с репутацией -30 получит 0 ¤.
+        const [users] = await connection.execute('SELECT id, username, reputation FROM authme');
+        for (let u of users) {
+            let rep = u.reputation || 0;
+            let pension = 50 + (rep * 2);
+            if (pension < 0) pension = 0; // Не забираем деньги, если пенсия в минусе
+
+            if (pension > 0) {
+                await connection.execute('UPDATE authme SET balance = balance + ? WHERE id = ?', [pension, u.id]);
+            }
+        }
+
+        // СБРОС ЕЖЕНЕДЕЛЬНЫХ КВОТ (Чтобы игроки могли взять задание заново)
+        await connection.execute('UPDATE authme SET weekly_quota_claimed = FALSE');
+
+        await connection.commit();
+        console.log('[ЭКОНОМИКА] УСПЕХ: Налоги собраны, пенсии выплачены.');
+        return true;
+    } catch (err) {
+        await connection.rollback();
+        console.error('[ЭКОНОМИКА] КРИТИЧЕСКИЙ СБОЙ:', err);
+        return false;
+    } finally {
+        connection.release();
+    }
+}
+
+// Запускаем автоматический цикл каждые 4 часа 40 минут (280 минут * 60 сек * 1000 мс)
+setInterval(processEconomyCycle, 280 * 60 * 1000);
+
+// Ручной шлюз для Главного Инженера (Кнопка в Админке)
+app.post('/api/admin/economy/trigger', requireAdmin, async (req, res) => {
+    const success = await processEconomyCycle();
+    if (success) res.json({ success: true });
+    else res.status(500).json({ error: 'Сбой финансового цикла' });
 });
 
 // Запуск сервера Express
@@ -545,7 +780,81 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Aeronautics] Бронированный инженерный пульт запущен на порту ${PORT} (0.0.0.0)`);
 });
 // --- ЭНДПОИНТЫ ДЛЯ ИГРОВОГО ТЕРМИНАЛА ---
+// ==========================================
+// ПУБЛИКАЦИЯ И ПОКУПКА ТОВАРОВ
+// ==========================================
 
+// 1. Публикация нового товара на Складе
+app.post('/api/market/publish', upload.single('file'), async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+    if (!req.file) return res.status(400).json({ error: 'Файл чертежа не прикреплен' });
+
+    const { title, description, price, category } = req.body;
+    const safeTitle = xss(title);
+    const safeDesc = xss(description);
+    const itemPrice = parseInt(price) || 0;
+    const safeCategory = category || 'other';
+    const fileUrl = '/uploads/' + req.file.filename;
+
+    try {
+        const [users] = await pool.execute('SELECT username FROM authme WHERE id = ?', [req.session.userId]);
+        if (users.length === 0) return res.status(404).json({ error: 'Инженер не найден' });
+
+        await pool.execute(
+            'INSERT INTO market_items (seller_name, title, description, price, file_url, category) VALUES (?, ?, ?, ?, ?, ?)',
+            [users[0].username, safeTitle, safeDesc, itemPrice, fileUrl, safeCategory]
+        );
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: 'Ошибка публикации товара' }); }
+});
+
+// 2. Покупка (скачивание) товара с безопасной транзакцией
+app.post('/api/market/buy/:id', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'Авторизуйтесь' });
+
+    // Открываем защищенную транзакцию (чтобы не было дюпа шекелей при сбоях)
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        // Получаем информацию о товаре
+        const [items] = await connection.execute('SELECT * FROM market_items WHERE id = ?', [req.params.id]);
+        if (items.length === 0) throw new Error('Чертеж не найден');
+        const item = items[0];
+
+        // Получаем кошелек покупателя
+        const [buyers] = await connection.execute('SELECT username, balance FROM authme WHERE id = ?', [req.session.userId]);
+        const buyer = buyers[0];
+
+        // Логика оплаты
+        if (item.price > 0) {
+            if (buyer.username === item.seller_name) throw new Error('Это ваш собственный товар');
+            if (buyer.balance < item.price) throw new Error('Недостаточно шекелей на балансе');
+
+            // Списываем шекели у покупателя
+            await connection.execute('UPDATE authme SET balance = balance - ? WHERE id = ?', [item.price, req.session.userId]);
+
+            // Начисляем шекели продавцу (минус 5% налог Корпорации)
+            const tax = Math.floor(item.price * 0.05);
+            const sellerIncome = item.price - tax;
+            await connection.execute('UPDATE authme SET balance = balance + ? WHERE username = ?', [sellerIncome, item.seller_name]);
+        }
+
+        // Увеличиваем счетчик скачиваний
+        await connection.execute('UPDATE market_items SET downloads = downloads + 1 WHERE id = ?', [item.id]);
+
+        // Успех! Сохраняем переводы и отдаем файл
+        await connection.commit();
+        res.json({ success: true, file_url: item.file_url });
+    } catch (err) {
+        await connection.rollback(); // Если ошибка - возвращаем деньги
+        res.status(400).json({ error: err.message || 'Сбой торговой операции' });
+    } finally {
+        connection.release();
+    }
+});
+
+// ==========================================
 // 1. Получение последних 5 сообщений для конкретного пользователя (без сессии)
 app.get('/api/ingame/messages/:username', async (req, res) => {
     const targetUser = req.params.username;
@@ -565,7 +874,7 @@ app.get('/api/ingame/messages/:username', async (req, res) => {
 app.post('/api/ingame/send', express.json(), async (req, res) => {
     const { sender, receiver, text } = req.body;
     if (!sender || !receiver || !text) return res.status(400).json({ error: 'Данные не полны' });
-    
+
     try {
         await pool.execute(
             'INSERT INTO messages (sender_name, receiver_name, message_text) VALUES (?, ?, ?)',
@@ -576,3 +885,39 @@ app.post('/api/ingame/send', express.json(), async (req, res) => {
         res.status(500).json({ error: 'Ошибка отправки' });
     }
 });
+
+async function checkAuth() {
+    try {
+        const res = await fetch('/api/profile/me');
+        const authSection = document.getElementById('auth-section');
+        const mobileAuthSection = document.getElementById('mobile-auth-section'); // Ловим мобильный блок
+
+        if (res.ok) {
+            const user = await res.json();
+
+            const loggedInHtml = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] text-gray-500 uppercase font-bold hidden md:inline">Позывной:</span>
+                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
+                                <img src="https://mc-heads.net/avatar/${user.username}/24" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
+                                ${user.username}
+                            </a>
+                            <button onclick="logout()" class="text-gray-600 hover:text-red-500 transition-colors ml-2"><i class="fas fa-sign-out-alt"></i></button>
+                        </div>
+                    `;
+
+            if (authSection) authSection.innerHTML = loggedInHtml;
+            if (mobileAuthSection) mobileAuthSection.innerHTML = loggedInHtml;
+
+            // Если мы на главной (есть typeTitle)
+            if (typeof typeTitle === 'function') typeTitle(`С ВОЗВРАЩЕНИЕМ, ${user.username.toUpperCase()}!`, "Доступ к защищенным системам Цеха открыт.");
+        } else {
+            const loggedOutHtml = `<a href="login.html" class="btn-terminal px-4 py-2 rounded text-xs text-center w-full block">ВХОД</a>`;
+            if (authSection) authSection.innerHTML = loggedOutHtml;
+            if (mobileAuthSection) mobileAuthSection.innerHTML = loggedOutHtml;
+
+            // Если мы на главной
+            if (typeof typeTitle === 'function') typeTitle("ДОБРО ПОЖАЛОВАТЬ В ЦЕХ", "Индустриальный сервер для настоящих инженеров.");
+        }
+    } catch (e) { }
+}

@@ -1,57 +1,114 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Главный Терминал | Aeronautics</title>
+    <title>Главный Терминал | Aerocogwheel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body class="min-h-screen flex flex-col">
 
     <!-- Волновая матрица на фоне -->
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
 
     <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <div class="w-8 h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
-                <span class="crt-text font-bold tracking-widest uppercase text-sm">Aeronautics // Terminal</span>
-            </div>
-            
+        <div class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 h-16 flex items-center justify-between relative">
+
+            <!-- ЛОГОТИП -->
+            <a href="/" class="flex items-center gap-2 md:gap-4">
+                <div
+                    class="w-6 h-6 md:w-8 md:h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">
+                    A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-xs md:text-sm">Aerocogwheel</span>
+            </a>
+
+            <!-- МЕНЮ ДЛЯ ПК -->
             <nav class="hidden md:flex items-center gap-8">
-                <a href="index.html" class="nav-link active">Главная</a>
-                <a href="contracts.html" class="nav-link text-gray-500">Биржа</a>
-                <a href="messages.html" class="nav-link text-gray-500">Связь</a>
-                <a href="store.html" class="nav-link text-gray-500">Склад</a>
+                <a href="/" class="nav-link active">Главная</a>
+                <a href="/contracts" class="nav-link text-gray-500">Биржа</a>
+                <a href="/messages" class="nav-link text-gray-500">Связь</a>
+                <a href="/store" class="nav-link text-gray-500">Склад</a>
             </nav>
 
-            <div id="auth-section" class="flex items-center gap-4">
-                <a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>
+            <div class="flex items-center gap-4">
+                <!-- БЛОК АВТОРИЗАЦИИ (Скрыт на самых узких экранах, перенесен в меню) -->
+                <div id="auth-section" class="hidden sm:flex items-center gap-4">
+                    <a href="/login" class="btn-terminal px-4 py-2 rounded text-[10px] md:text-xs">ВХОД</a>
+                </div>
+
+                <!-- КНОПКА МОБИЛЬНОГО МЕНЮ (Гамбургер) -->
+                <button
+                    onclick="document.getElementById('mobile-menu').classList.toggle('hidden'); if(typeof playKeystroke === 'function') playKeystroke();"
+                    class="md:hidden text-yellow-600 hover:text-yellow-400 focus:outline-none">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ВЫПАДАЮЩЕЕ МОБИЛЬНОЕ МЕНЮ -->
+        <div id="mobile-menu"
+            class="hidden md:hidden absolute top-16 left-0 w-full bg-[#050505] border-b border-[#222] shadow-2xl flex flex-col py-4 px-6 gap-4 z-40">
+            <a href="/" class="crt-text uppercase tracking-widest text-sm border-b border-[#222] pb-2">Главная</a>
+            <a href="/contracts"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Биржа</a>
+            <a href="/messages"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Связь</a>
+            <a href="/store"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Склад</a>
+
+            <!-- Мобильный блок авторизации (Дубликат для телефонов) -->
+            <div id="mobile-auth-section" class="pt-2">
+                <a href="/login" class="w-full btn-terminal block text-center py-3 rounded text-xs">Инициализировать
+                    вход</a>
             </div>
         </div>
     </header>
 
-    <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-  
+    <main class="flex-grow max-w-[1600px] w-[95%] mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+
         <!-- ЛЕВАЯ КОЛОНКА: СТАТУСЫ И ПОИСК -->
         <aside class="lg:col-span-3 space-y-8">
             <div class="crt-monitor">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">SYSTEM_PULSE</div>
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">
+                    SYSTEM_PULSE</div>
                 <div class="crt-screen p-5">
                     <div id="server-status-content" class="space-y-4">
                         <p class="text-gray-500 text-xs italic animate-pulse">Установка связи с сервером...</p>
                     </div>
                 </div>
             </div>
-            
+
             <div class="crt-monitor">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">PERSONNEL_LOCATOR</div>
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">
+                    PERSONNEL_LOCATOR</div>
                 <div class="crt-screen p-5">
-                    <input type="text" id="search-input" class="w-full bg-black border border-[#222] p-2 text-xs text-yellow-600 outline-none focus:border-yellow-700 transition-colors uppercase" placeholder="ПОИСК...">
+                    <input type="text" id="search-input"
+                        class="w-full bg-black border border-[#222] p-2 text-xs text-yellow-600 outline-none focus:border-yellow-700 transition-colors uppercase"
+                        placeholder="ПОИСК...">
                     <div id="search-results" class="mt-3 max-h-32 overflow-y-auto crt-chat-scroll"></div>
+                </div>
+            </div>
+
+            <!-- ЕЖЕНЕДЕЛЬНАЯ КВОТА -->
+            <div class="crt-monitor">
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">
+                    WEEKLY_QUOTA</div>
+                <div class="crt-screen p-5 text-center">
+                    <i
+                        class="fas fa-box-open text-4xl text-yellow-600 mb-3 drop-shadow-[0_0_8px_rgba(202,138,4,0.5)]"></i>
+                    <h3 class="crt-text font-bold uppercase mb-1">Снабжение</h3>
+                    <p class="text-[10px] text-gray-500 mb-4 leading-relaxed">Отработайте 1 час на сервере, чтобы
+                        получить еженедельную премию.</p>
+                    <button id="quota-btn" onclick="claimQuota()"
+                        class="w-full btn-terminal py-2 rounded text-xs font-bold">ПОЛУЧИТЬ 500 ¤</button>
                 </div>
             </div>
         </aside>
@@ -60,36 +117,70 @@
         <section class="lg:col-span-6 space-y-8">
             <div class="glass-panel text-center py-10 px-4">
                 <!-- Анимация печатной машинки -->
-                <h1 class="text-4xl md:text-5xl font-bold uppercase tracking-tighter mb-4 text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-yellow-300 min-h-[50px]">
+                <h1
+                    class="text-4xl md:text-5xl font-bold uppercase tracking-tighter mb-4 text-transparent bg-clip-text bg-gradient-to-r from-yellow-600 to-yellow-300 min-h-[50px]">
                     <span id="welcome-text"></span><span class="animate-pulse text-yellow-500">_</span>
                 </h1>
                 <p id="welcome-subtext" class="text-xs text-gray-400 uppercase tracking-[0.3em] min-h-[20px]"></p>
             </div>
-            
+
             <div class="border-t border-yellow-900/30 pt-8">
                 <h3 class="text-lg crt-text mb-6 uppercase font-bold">>_ ПОСЛЕДНИЕ_ОТЧЕТЫ</h3>
                 <div id="news-container" class="space-y-6"></div>
             </div>
         </section>
 
-        <!-- ПРАВАЯ КОЛОНКА: РЕЙТИНГ -->
-        <aside class="lg:col-span-3">
+        <!-- ПРАВАЯ КОЛОНКА: РЕЙТИНГ И DISCORD -->
+        <aside class="lg:col-span-3 space-y-8">
             <div class="crt-monitor">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">ELITE_BOARD</div>
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">
+                    ELITE_BOARD</div>
                 <div class="crt-screen p-5">
                     <div id="leaderboard-container" class="space-y-2"></div>
                 </div>
             </div>
-        </aside>
+
+            <!-- ВИДЖЕТ: СВЯЗЬ С DISCORD -->
+            <div class="crt-monitor flex-grow flex flex-col">
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">
+                    DISCORD_COMM</div>
+                <div class="crt-screen p-5 flex flex-col flex-grow min-h-[200px]" id="custom-discord-widget">
+                    <!-- Анимация загрузки -->
+                    <div class="m-auto text-center opacity-30 crt-text animate-pulse">
+                        <i class="fas fa-satellite-dish text-4xl mb-3 block"></i>
+                        <p class="text-[9px] uppercase tracking-widest">Пеленг частот CUBE...</p>
+                    </div>
+                </div>
+            </div>
 
     </main>
 
-    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-50 mt-auto z-10">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p class="text-[10px] text-gray-600 uppercase tracking-widest">&copy; 2026 AERONAUTICS. ТЕРМИНАЛ ЗАКРЫТОГО ТИПА.</p>
+    <!-- ПОДВАЛ С ЮРИДИЧЕСКИМ ЩИТОМ -->
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-80 mt-auto z-10">
+        <div class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            
+            <!-- Копирайт и Дисклеймер -->
+            <div class="text-center md:text-left">
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">&copy; 2026 AEROCOGWHEEL. ВСЕ ПРАВА ЗАЩИЩЕНЫ.</p>
+                <p class="text-[8px] text-gray-700 mt-1 uppercase tracking-wider max-w-xl">
+                    Не является официальным продуктом Minecraft. Не одобрено и не связано с Mojang AB или Microsoft. 
+                    Все торговые марки принадлежат их соответствующим владельцам.
+                </p>
+            </div>
+            
+            <!-- Ссылки на документы -->
+            <div class="flex items-center gap-4 text-[9px] uppercase tracking-widest text-gray-500 font-bold">
+                <a href="/legal" class="hover:text-yellow-600 transition-colors">Правовая информация</a>
+                <span class="text-[#222]">|</span>
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank" class="hover:text-yellow-600 transition-colors">Устав Цеха (Discord)</a>
+            </div>
+
+            <!-- Соцсети -->
             <div class="flex gap-6">
-                <a href="https://discord.gg/8Z9nJ5tX" target="_blank" class="text-gray-500 hover:text-yellow-600 text-sm transition-colors"><i class="fab fa-discord"></i></a>
-                <a href="https://github.com/" target="_blank" class="text-gray-500 hover:text-yellow-600 text-sm transition-colors"><i class="fab fa-github"></i></a>
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank" class="text-gray-600 hover:text-[#5865F2] text-lg transition-colors"><i class="fab fa-discord"></i></a>
+                <a href="https://github.com/Kvikimag65" target="_blank" class="text-gray-600 hover:text-white text-lg transition-colors"><i class="fab fa-github"></i></a>
             </div>
         </div>
     </footer>
@@ -103,7 +194,7 @@
             const subEl = document.getElementById('welcome-subtext');
             titleEl.innerHTML = '';
             subEl.innerHTML = '';
-            
+
             let i = 0;
             const timer = setInterval(() => {
                 titleEl.innerHTML += titleText.charAt(i);
@@ -123,7 +214,7 @@
             try {
                 const res = await fetch(`https://api.mcsrvstat.us/3/${serverIP}`);
                 const data = await res.json();
-                
+
                 if (data.online) {
                     let playersHtml = '';
                     if (data.players && data.players.list && data.players.list.length > 0) {
@@ -170,8 +261,8 @@
                     authSection.innerHTML = `
                         <div class="flex items-center gap-3">
                             <span class="text-[10px] text-gray-500 uppercase font-bold hidden sm:inline">Позывной:</span>
-                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
-                                <img src="https://mc-heads.net/avatar/${user.username}/24" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
+                            <a href="/profile" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
+                                <img src="/api/avatar/${user.username}" onerror="this.style.display='none'" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
                                 ${user.username}
                             </a>
                             <button onclick="logout()" class="text-gray-600 hover:text-red-500 transition-colors ml-2" title="Выход из терминала"><i class="fas fa-sign-out-alt"></i></button>
@@ -182,7 +273,7 @@
                     authSection.innerHTML = `<a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>`;
                     typeTitle("ДОБРО ПОЖАЛОВАТЬ В ЦЕХ", "Индустриальный сервер для настоящих инженеров. Проектируй, строй и автоматизируй всё.");
                 }
-            } catch(e) {}
+            } catch (e) { }
         }
 
         async function logout() {
@@ -204,7 +295,7 @@
                             <span class="text-[9px] text-gray-600 uppercase font-mono bg-black px-2 py-1 rounded">${new Date(item.created_at).toLocaleDateString()}</span>
                         </div>
                         <p class="text-sm text-gray-400 mb-4 leading-relaxed">${item.short_text || item.full_text.substring(0, 150) + '...'}</p>
-                        <a href="news.html?id=${item.id}" class="text-[10px] text-yellow-700 hover:text-yellow-500 uppercase font-bold tracking-widest transition-colors flex items-center gap-1">
+                        <a href="/news?id=${item.id}" class="text-[10px] text-yellow-700 hover:text-yellow-500 uppercase font-bold tracking-widest transition-colors flex items-center gap-1">
                             <i class="fas fa-terminal text-[8px]"></i> Читать рапорт
                         </a>
                     </article>
@@ -229,12 +320,12 @@
                     return `
                     <div class="leaderboard-row flex justify-between items-center py-3 border-b border-[#222] last:border-0">
                         <div class="flex items-center gap-3">
-                            <span class="${colorClass} font-bold font-mono text-[10px] w-4">0${i+1}</span>
+                            <span class="${colorClass} font-bold font-mono text-[10px] w-4">0${i + 1}</span>
                             <div class="w-8 h-8 rounded bg-black overflow-hidden mc-avatar">
                                 <img src="https://mc-heads.net/avatar/${u.username}/40" onerror="this.src='https://mc-heads.net/avatar/steve/40'" class="w-full h-full object-cover">
                             </div>
                             <div>
-                                <span class="text-xs font-bold text-gray-200 uppercase tracking-wider block hover:text-yellow-500 cursor-pointer transition-colors" onclick="window.location.href='profile.html?user=${u.username}'">${u.username}</span>
+                                <span class="text-xs font-bold text-gray-200 uppercase tracking-wider block hover:text-yellow-500 cursor-pointer transition-colors" onclick="window.location.href='/profile?user=${u.username}'">${u.username}</span>
                                 <span class="text-[9px] text-gray-600 uppercase"><i class="fas fa-star text-[8px] text-yellow-700"></i> Реп: ${u.reputation || 0}</span>
                             </div>
                         </div>
@@ -244,7 +335,7 @@
                         </div>
                     </div>
                 `}).join('');
-            } catch(e) {
+            } catch (e) {
                 container.innerHTML = '<p class="text-red-500 text-[9px] text-center">ОШИБКА БД</p>';
             }
         }
@@ -255,32 +346,115 @@
                 const query = this.value;
                 const resultsDiv = document.getElementById('search-results');
                 if (query.length < 2) { resultsDiv.innerHTML = ''; return; }
-                
+
                 try {
                     const res = await fetch(`/api/search?query=${query}`);
                     const users = await res.json();
                     resultsDiv.innerHTML = users.map(u => `
-                        <div class="p-2 bg-black bg-opacity-50 border-l-2 border-yellow-600 cursor-pointer hover:bg-yellow-900 hover:bg-opacity-20 transition-colors mb-1" onclick="window.location.href='profile.html?user=${u.username}'">
+                        <div class="p-2 bg-black bg-opacity-50 border-l-2 border-yellow-600 cursor-pointer hover:bg-yellow-900 hover:bg-opacity-20 transition-colors mb-1" onclick="window.location.href='/profile?user=${u.username}'">
                             <span class="text-gray-200 font-bold block text-sm">${u.username}</span>
                             <span class="text-[9px] text-yellow-700 uppercase">${u.custom_rank || 'Инженер'}</span>
                         </div>
                     `).join('');
-                    if(users.length === 0) resultsDiv.innerHTML = '<div class="p-2 text-xs text-gray-500">Сигнатур не обнаружено.</div>';
-                } catch(err) { console.error(err); }
+                    if (users.length === 0) resultsDiv.innerHTML = '<div class="p-2 text-xs text-gray-500">Сигнатур не обнаружено.</div>';
+                } catch (err) { console.error(err); }
             }
         });
 
         // Запуск
+        loadDiscordWidget(); // Запуск
         checkAuth();
         loadNews();
         loadLeaderboard();
         fetchServerStatus();
+        loadDiscordWidget(); // <--- Запускаем радар Discord
         setInterval(fetchServerStatus, 60000); // Обновляем радар раз в минуту
+
+        // --- 7. Еженедельная квота ---
+        async function claimQuota() {
+            const btn = document.getElementById('quota-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ОБРАБОТКА...';
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/quota/claim', { method: 'POST' });
+                if (res.ok) {
+                    btn.innerHTML = '<i class="fas fa-check"></i> ПОЛУЧЕНО';
+                    btn.classList.replace('text-yellow-600', 'text-green-500');
+                    btn.classList.replace('border-yellow-600', 'border-green-600');
+                    if (typeof playActionSound === 'function') playActionSound();
+                } else {
+                    const data = await res.json();
+                    alert('ОТКАЗ СИСТЕМЫ: ' + (data.error || 'Сбой выдачи'));
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                alert('Ошибка связи с сервером');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        // --- 7. РАДАР DISCORD (ЧЕРЕЗ JSON API) ---
+        async function loadDiscordWidget() {
+            const widgetContainer = document.getElementById('custom-discord-widget');
+            // ID твоего сервера (взял с твоего чертежа)
+            const guildId = '1494287675685998632';
+
+            try {
+                const res = await fetch(`https://discord.com/api/guilds/${guildId}/widget.json`);
+                if (!res.ok) throw new Error('Сбой связи');
+                const data = await res.json();
+
+                // Рисуем список инженеров (максимум 6, чтобы влезли в экран)
+                const members = data.members.slice(0, 6);
+                const membersHtml = members.map(m => `
+                    <div class="flex items-center gap-3 mb-2 bg-black bg-opacity-40 p-2 rounded border border-[#222] hover:border-yellow-900 transition-colors">
+                        <div class="relative shrink-0">
+                            <img src="${m.avatar_url}" class="w-6 h-6 rounded-full border border-gray-600 mc-avatar">
+                            <div class="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-full border border-black ${m.status === 'online' ? 'bg-green-500' : (m.status === 'idle' ? 'bg-yellow-500' : 'bg-red-500')}"></div>
+                        </div>
+                        <span class="text-xs text-gray-300 font-bold truncate">${m.username}</span>
+                    </div>
+                `).join('');
+
+                // Вставляем готовую верстку
+                widgetContainer.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-[#222] pb-3 mb-3 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <i class="fab fa-discord text-xl text-yellow-600"></i>
+                            <span class="crt-text font-bold uppercase text-sm tracking-widest">${data.name}</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-[9px] text-green-500 uppercase font-bold">
+                            <div class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
+                            ${data.presence_count} ОНЛАЙН
+                        </div>
+                    </div>
+                    
+                    <div class="flex-grow overflow-y-auto crt-scroll pr-1 mb-3">
+                        ${membersHtml || '<p class="text-xs text-gray-500 italic text-center mt-4">В радиоэфире тишина</p>'}
+                    </div>
+                    
+                    <a href="${data.instant_invite}" target="_blank" class="btn-terminal w-full py-2 rounded text-center text-[10px] tracking-widest block mt-auto shrink-0">
+                        <i class="fas fa-sign-in-alt mr-1"></i> ПОДКЛЮЧИТЬСЯ К УЗЛУ
+                    </a>
+                `;
+            } catch (error) {
+                widgetContainer.innerHTML = `
+                    <div class="m-auto text-center text-red-500">
+                        <i class="fas fa-exclamation-triangle text-3xl mb-2 animate-pulse"></i>
+                        <p class="text-[9px] uppercase tracking-widest">Связь с сервером Discord прервана</p>
+                    </div>
+                `;
+            }
+        }
     </script>
 
     <!-- ПОДКЛЮЧАЕМ ВСЕ НАШИ МЕХАНИЗМЫ -->
     <script src="/matrix.js"></script>
     <script src="/audio.js"></script>
     <script src="/stanley.js"></script>
+
 </body>
+
 </html>

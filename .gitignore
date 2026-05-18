@@ -2,6 +2,8 @@
 .vscode/
 .vscode-server/
 
+admin.hlml
+
 # Зависимости (самая тяжелая папка)
 node_modules/
 

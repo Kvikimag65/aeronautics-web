@@ -1,252 +1,534 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Склад Снабжения | Aeronautics Terminal</title>
-    
+    <title>Склад Снабжения | Aerocogwheel Terminal</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/styles.css">
-    
-    <style>
-        :root { --brass: #e1c16e; --dark-metal: #080808; --copper: #b87333; }
-        body { font-family: 'Fira Code', monospace; background-color: var(--dark-metal); color: #d1d5db; }
-
-        /* CRT МОНИТОРЫ */
-        .crt-monitor {
-            background-color: #050505;
-            border: 10px solid #111;
-            border-bottom-width: 20px;
-            border-radius: 12px;
-            box-shadow: inset 0 0 20px rgba(0,0,0,1), 0 10px 30px rgba(0,0,0,0.7);
-            position: relative;
-        }
-        .crt-screen {
-            background-color: #020202;
-            box-shadow: inset 0 0 40px rgba(0,0,0,1);
-            position: relative;
-            overflow: hidden;
-        }
-        .crt-screen::after {
-            content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), 
-                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-            z-index: 5; background-size: 100% 2px, 3px 100%; pointer-events: none; 
-        }
-        .crt-text { color: var(--brass); text-shadow: 0 0 5px rgba(225, 193, 110, 0.5); }
-
-        /* Кнопки терминала */
-        .btn-terminal {
-            border: 1px solid var(--copper);
-            background: rgba(184, 115, 51, 0.1);
-            color: var(--copper);
-            transition: all 0.2s;
-            text-transform: uppercase; font-size: 0.7rem; font-weight: bold;
-        }
-        .btn-terminal:hover:not(:disabled) {
-            background: rgba(184, 115, 51, 0.25);
-            box-shadow: 0 0 15px rgba(184, 115, 51, 0.3);
-        }
-
-        /* Категории */
-        .category-item {
-            border-left: 2px solid #222;
-            padding: 8px 15px;
-            cursor: pointer;
-            transition: 0.3s;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #666;
-        }
-        .category-item:hover, .category-item.active {
-            border-left-color: var(--brass);
-            color: var(--brass);
-            background: rgba(225, 193, 110, 0.05);
-        }
-
-        /* Карточка товара */
-        .store-card {
-            background: #050505;
-            border: 1px solid #222;
-            transition: 0.3s;
-            position: relative;
-            overflow: hidden;
-        }
-        .store-card:hover {
-            border-color: var(--brass);
-            box-shadow: 0 0 15px rgba(225, 193, 110, 0.1);
-        }
-        .item-preview {
-            height: 160px;
-            background: #020202;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-bottom: 1px solid #111;
-            position: relative;
-        }
-        .item-preview img {
-            filter: sepia(0.5) brightness(0.8) contrast(1.2);
-            transition: 0.3s;
-        }
-        .store-card:hover .item-preview img { filter: none; brightness(1); }
-
-        .price-tag {
-            font-family: 'Fira Code', monospace;
-            color: var(--brass);
-            font-weight: bold;
-        }
-
-        .nav-link { 
-            position: relative; transition: all 0.3s; 
-            text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
-        }
-        .nav-link:hover { color: var(--brass); text-shadow: 0 0 8px var(--brass); }
-        .nav-link.active { color: var(--brass); }
-        .nav-link.active::after {
-            content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 2px; background: var(--brass);
-            box-shadow: 0 0 10px var(--brass);
-        }
-    </style>
 </head>
-<body class="min-h-screen flex flex-col">
 
+<body class="min-h-screen flex flex-col relative pb-12">
+
+    <!-- Волновая матрица на фоне -->
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
 
+    <!-- НАВИГАЦИЯ -->
     <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <div class="w-8 h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
-                <span class="crt-text font-bold tracking-widest uppercase text-sm">Aeronautics // Logistics</span>
-            </div>
+        <div class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 h-16 flex items-center justify-between relative">
+            <a href="/" class="flex items-center gap-2 md:gap-4">
+                <div
+                    class="w-6 h-6 md:w-8 md:h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">
+                    A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-xs md:text-sm">Aerocogwheel</span>
+            </a>
+
             <nav class="hidden md:flex items-center gap-8">
-                <a href="index.html" class="nav-link text-gray-500">Главная</a>
-                <a href="contracts.html" class="nav-link text-gray-500">Биржа</a>
-                <a href="messages.html" class="nav-link text-gray-500">Связь</a>
-                <a href="store.html" class="nav-link active">Склад</a>
+                <a href="/" class="nav-link text-gray-500">Главная</a>
+                <a href="/contracts" class="nav-link text-gray-500">Биржа</a>
+                <a href="/messages" class="nav-link text-gray-500">Связь</a>
+                <a href="/store" class="nav-link active">Склад</a>
             </nav>
-            <div id="auth-section" class="flex items-center gap-4">
-                <a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>
+
+            <div class="flex items-center gap-4">
+                <div id="auth-section" class="hidden sm:flex items-center gap-4">
+                    <a href="login.html" class="btn-terminal px-4 py-2 rounded text-[10px] md:text-xs">Инициализировать
+                        вход</a>
                 </div>
+                <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"
+                    class="md:hidden text-yellow-600 hover:text-yellow-400 focus:outline-none"><i
+                        class="fas fa-bars text-2xl"></i></button>
+            </div>
+        </div>
+
+        <div id="mobile-menu"
+            class="hidden md:hidden absolute top-16 left-0 w-full bg-[#050505] border-b border-[#222] shadow-2xl flex flex-col py-4 px-6 gap-4 z-40">
+            <a href="/" class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Главная</a>
+            <a href="/contracts"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Биржа</a>
+            <a href="/messages"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Связь</a>
+            <a href="/store" class="crt-text uppercase tracking-widest text-sm border-b border-[#222] pb-2">Склад</a>
         </div>
     </header>
 
-    <main class="flex-grow max-w-7xl mx-auto w-full px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
-        <aside class="lg:col-span-3 flex flex-col gap-6">
-            <div class="crt-monitor">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">DEPOT_INDEX</div>
-                <div class="crt-screen p-5">
-                    <div class="space-y-1">
-                        <div class="category-item active" onclick="filterItems('all')">Все ресурсы</div>
-                        <div class="category-item" onclick="filterItems('models')">3D Модули (Schem)</div>
-                        <div class="category-item" onclick="filterItems('blueprints')">Чертежи</div>
-                        <div class="category-item" onclick="filterItems('materials')">Материалы</div>
-                        <div class="category-item" onclick="filterItems('perks')">Допуски</div>
-                    </div>
-                </div>
+    <main class="flex-grow max-w-[1600px] w-[95%] mx-auto p-4 md:p-8 flex flex-col gap-8 relative z-30">
+
+        <div
+            class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-[#222] pb-6 animate-fade-in-up">
+            <div>
+                <h1 class="crt-text text-4xl md:text-5xl font-bold uppercase tracking-tighter mb-2"
+                    style="font-family: 'Cormorant Garamond', serif;">>_ ЦЕНТР_СНАБЖЕНИЯ</h1>
+                <p class="text-[10px] text-gray-600 uppercase tracking-[0.2em] mt-1">Торговая площадка и Банк Корпорации
+                </p>
             </div>
 
-            <div class="crt-monitor">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">BALANCE_STATUS</div>
-                <div class="crt-screen p-5 text-center">
-                    <p class="text-[10px] text-gray-500 uppercase mb-1">Ваш бюджет:</p>
-                    <p class="crt-text text-xl font-bold">-- ¤</p>
+            <!-- ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК -->
+            <div class="flex bg-black border border-[#333] rounded-lg p-1 shrink-0">
+                <button onclick="switchTab('market')" id="tab-market"
+                    class="px-6 py-2 text-xs font-bold uppercase rounded bg-yellow-900 bg-opacity-40 text-yellow-500 transition-all">П2П
+                    Рынок</button>
+                <button onclick="switchTab('bank')" id="tab-bank"
+                    class="px-6 py-2 text-xs font-bold uppercase rounded text-gray-500 hover:text-yellow-600 transition-all">Банк
+                    (Шекели)</button>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА: РЫНОК -->
+        <section id="section-market" class="animate-fade-in-up">
+
+            <!-- ПАНЕЛЬ КАТЕГОРИЙ (ФИЛЬТРЫ) -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div class="flex gap-2 overflow-x-auto crt-chat-scroll pb-2 w-full md:w-auto">
+                    <button onclick="filterMarket('all')" id="cat-all"
+                        class="cat-btn active px-4 py-2 rounded border border-yellow-700 bg-yellow-900/30 text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors">Все
+                        товары</button>
+                    <button onclick="filterMarket('blueprints')" id="cat-blueprints"
+                        class="cat-btn px-4 py-2 rounded border border-[#333] bg-black text-gray-500 hover:text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors"><i
+                            class="fas fa-drafting-compass mr-1"></i> Чертежи</button>
+                    <button onclick="filterMarket('models')" id="cat-models"
+                        class="cat-btn px-4 py-2 rounded border border-[#333] bg-black text-gray-500 hover:text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors"><i
+                            class="fas fa-cube mr-1"></i> 3D Модули</button>
+                    <button onclick="filterMarket('resources')" id="cat-resources"
+                        class="cat-btn px-4 py-2 rounded border border-[#333] bg-black text-gray-500 hover:text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors"><i
+                            class="fas fa-gem mr-1"></i> Ресурсы</button>
+
+                </div>
+
+                <button onclick="openPublishModal()"
+                    class="btn-terminal px-4 py-2 rounded text-[10px] flex items-center gap-2 shrink-0">
+                    <i class="fas fa-upload"></i> Выставить товар
+                </button>
+            </div>
+
+            <div id="market-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Карточки загружаются сюда -->
+                <div class="col-span-full py-10 text-center opacity-50">
+                    <i class="fas fa-satellite-dish text-4xl mb-4 animate-pulse crt-text"></i>
+                    <p class="text-xs uppercase tracking-widest text-gray-400">Сканирование торговых частот...</p>
                 </div>
             </div>
-        </aside>
+        </section>
 
-        <section class="lg:col-span-9 flex flex-col gap-6">
-            <div class="flex justify-between items-end border-b border-[#222] pb-4">
-                <h2 class="crt-text text-2xl font-bold uppercase tracking-tighter">> ДОСТУПНОЕ_СНАБЖЕНИЕ</h2>
-                <div class="flex gap-4">
-                    <input type="text" placeholder="Поиск по ID..." class="bg-black border border-[#222] rounded px-3 py-1 text-[10px] text-yellow-600 focus:outline-none focus:border-yellow-700 uppercase">
-                </div>
+        <!-- ВКЛАДКА: БАНК -->
+        <section id="section-bank" class="hidden animate-fade-in-up">
+            <div class="mb-8 text-center max-w-2xl mx-auto">
+                <i class="fas fa-university text-5xl text-yellow-600 opacity-80 mb-4"></i>
+                <h3 class="crt-text text-2xl uppercase font-bold mb-2">Казна Корпорации</h3>
+                <p class="text-sm text-gray-400">Шекели (¤) используются для покупки чертежей у других игроков и оплаты
+                    контрактов на Бирже. Пополняя баланс, вы финансируете бесперебойную работу реакторов сервера.</p>
             </div>
 
-            <div id="store-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                <div class="store-card rounded-lg flex flex-col">
-                    <div class="item-preview">
-                        <i class="fas fa-cube text-4xl text-yellow-900 opacity-20"></i>
-                        <div class="absolute bottom-2 right-2 text-[8px] text-gray-600 uppercase font-mono">ID: M-104</div>
-                    </div>
-                    <div class="p-4 flex flex-col flex-grow">
-                        <div class="flex justify-between items-start mb-2">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-200">Механический Модуль</h3>
-                            <span class="text-[8px] border border-blue-900 text-blue-400 px-1 rounded uppercase">NEW</span>
-                        </div>
-                        <p class="text-[10px] text-gray-500 mb-4 flex-grow">Схема автоматического сортировщика для интеграции в Create-системы.</p>
-                        <div class="flex justify-between items-center mt-auto pt-3 border-t border-[#111]">
-                            <span class="price-tag text-sm">500 ¤</span>
-                            <button class="btn-terminal px-4 py-1.5 rounded">Заказать</button>
-                        </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <!-- ПАКЕТЫ БУСТИ -->
+                <div class="glass-panel p-6 flex flex-col items-center text-center hover:border-yellow-600 transition-all cursor-pointer group"
+                    onclick="openBoostyModal(500, 25)">
+                    <i
+                        class="fas fa-coins text-3xl text-gray-400 group-hover:text-yellow-500 transition-colors mb-4"></i>
+                    <h4 class="text-2xl font-bold crt-text mb-1">500 ¤</h4>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6">Базовый паек</p>
+                    <div class="mt-auto w-full pt-4 border-t border-[#333]">
+                        <span class="text-sm font-bold text-white">25 ₽</span>
                     </div>
                 </div>
-
-                <div class="col-span-full py-20 text-center border border-dashed border-[#222] rounded-lg">
-                    <i class="fas fa-tools text-4xl text-gray-800 mb-4"></i>
-                    <h3 class="crt-text text-sm font-bold uppercase mb-2">Секция в стадии калибровки</h3>
-                    <p class="text-[10px] text-gray-600 max-w-xs mx-auto uppercase tracking-widest">Автоматизированная выдача товаров находится на этапе тестирования. Совсем скоро здесь появятся уникальные 3D чертежи.</p>
+                <div class="glass-panel p-6 flex flex-col items-center text-center hover:border-yellow-600 transition-all cursor-pointer group"
+                    onclick="openBoostyModal(1000, 50)">
+                    <i
+                        class="fas fa-money-bill-wave text-3xl text-yellow-700 group-hover:text-yellow-500 transition-colors mb-4"></i>
+                    <h4 class="text-2xl font-bold crt-text mb-1">1000 ¤</h4>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6">Набор механика</p>
+                    <div class="mt-auto w-full pt-4 border-t border-[#333]">
+                        <span class="text-sm font-bold text-white">50 ₽</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center text-center border-yellow-700 shadow-[0_0_15px_rgba(184,115,51,0.2)] hover:shadow-[0_0_25px_rgba(184,115,51,0.4)] transition-all cursor-pointer group relative"
+                    onclick="openBoostyModal(2000, 100)">
+                    <div
+                        class="absolute -top-2 bg-yellow-600 text-black text-[8px] font-bold px-2 py-0.5 rounded uppercase tracking-widest">
+                        Хит продаж</div>
+                    <i
+                        class="fas fa-sack-dollar text-4xl text-yellow-600 group-hover:text-yellow-400 transition-colors mb-4"></i>
+                    <h4 class="text-3xl font-bold crt-text mb-1">2000 ¤</h4>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6">Жалованье бригадира</p>
+                    <div class="mt-auto w-full pt-4 border-t border-yellow-900/50">
+                        <span class="text-base font-bold text-white">100 ₽</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center text-center hover:border-yellow-600 transition-all cursor-pointer group"
+                    onclick="openBoostyModal(5000, 250)">
+                    <i
+                        class="fas fa-gem text-3xl text-yellow-500 group-hover:text-yellow-300 transition-colors mb-4"></i>
+                    <h4 class="text-2xl font-bold crt-text mb-1">5000 ¤</h4>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6">Сейф директора</p>
+                    <div class="mt-auto w-full pt-4 border-t border-[#333]">
+                        <span class="text-sm font-bold text-white">250 ₽</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-6 flex flex-col items-center text-center hover:border-yellow-600 transition-all cursor-pointer group"
+                    onclick="openBoostyModal(10000, 500)">
+                    <i
+                        class="fas fa-crown text-3xl text-yellow-400 group-hover:text-yellow-200 transition-colors mb-4"></i>
+                    <h4 class="text-2xl font-bold crt-text mb-1">10000 ¤</h4>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mb-6">Золотой запас</p>
+                    <div class="mt-auto w-full pt-4 border-t border-[#333]">
+                        <span class="text-sm font-bold text-white">500 ₽</span>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-50 mt-auto">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p class="text-[10px] text-gray-600 uppercase tracking-widest">&copy; 2026 AERONAUTICS. ТЕРМИНАЛ ЗАКРЫТОГО ТИПА.</p>
-            <div class="flex gap-6">
-                <a href="https://discord.gg/8Z9nJ5tX" target="_blank" class="text-gray-500 hover:text-yellow-600 text-sm transition-colors"><i class="fab fa-discord"></i></a>
-                <a href="https://github.com/" target="_blank" class="text-gray-500 hover:text-yellow-600 text-sm transition-colors"><i class="fab fa-github"></i></a>
+    <!-- МОДАЛКА ОПЛАТЫ BOOSTY -->
+    <div id="boosty-modal"
+        class="hidden fixed inset-0 z-[1000] bg-black bg-opacity-95 flex justify-center items-center backdrop-blur-md p-4">
+        <div class="crt-monitor w-full max-w-md">
+            <div class="crt-screen p-6 md:p-8 text-center relative">
+                <button onclick="closeBoostyModal()" class="absolute top-4 right-4 text-gray-600 hover:text-red-500"><i
+                        class="fas fa-times text-xl"></i></button>
+                <h3 class="crt-text text-xl font-bold uppercase mb-2 border-b border-[#222] pb-4">Запрос в Казну</h3>
+                <div class="bg-black border border-yellow-900/50 rounded-lg p-4 my-6">
+                    <p class="text-xs text-gray-400 uppercase tracking-widest mb-2">К зачислению:</p>
+                    <p class="text-3xl font-mono text-yellow-500 font-bold" id="boosty-amount">0 ¤</p>
+                    <p class="text-xs text-gray-500 mt-2">Сумма к оплате: <span id="boosty-price"
+                            class="text-white font-bold">0 ₽</span></p>
+                </div>
+                <div class="text-left bg-blue-900 bg-opacity-10 border-l-2 border-blue-500 p-4 mb-6">
+                    <p class="text-xs text-blue-300 font-bold mb-2 uppercase">Инструкция по зачислению:</p>
+                    <ol class="text-[11px] text-gray-300 space-y-2 list-decimal list-inside">
+                        <li>Нажмите кнопку ниже для перехода на наш <span
+                                class="text-orange-400 font-bold">Boosty</span>.</li>
+                        <li>Отправьте донат на точную сумму <b id="boosty-price-instr" class="text-white"></b>.</li>
+                        <li><span class="text-red-400 font-bold">КРИТИЧЕСКИ ВАЖНО:</span> В комментарии обязательно
+                            напишите свой позывной: <b id="boosty-nick" class="text-yellow-500">...</b></li>
+                        <li>Казначей начислит шекели на ваш баланс в течение 24 часов.</li>
+                    </ol>
+                </div>
+                <a href="https://boosty.to/ilhal/donate" target="_blank"
+                    class="block w-full btn-terminal border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-black py-3 rounded text-xs font-bold transition-colors">
+                    <i class="fas fa-external-link-alt mr-2"></i> ПЕРЕЙТИ К ОПЛАТЕ
+                </a>
             </div>
         </div>
-    </footer>
+    </div>
 
-    <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[100] pointer-events-none"></div>
+    <!-- МОДАЛКА ПУБЛИКАЦИИ ТОВАРА -->
+    <div id="publish-modal"
+        class="hidden fixed inset-0 z-[1000] bg-black bg-opacity-95 flex justify-center items-center backdrop-blur-md p-4">
+        <div class="crt-monitor w-full max-w-lg relative">
+            <button onclick="closePublishModal()"
+                class="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors z-20"><i
+                    class="fas fa-times text-xl"></i></button>
+            <div class="crt-screen p-6 md:p-8">
+                <h3 class="crt-text text-xl font-bold uppercase mb-6 border-b border-[#222] pb-4">>_ НОВЫЙ_ЛОТ</h3>
+
+                <form id="publish-form" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1">Название чертежа /
+                            товара</label>
+                        <input type="text" id="p-title" required
+                            class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1">Категория</label>
+                            <select id="p-category"
+                                class="w-full bg-black border border-[#222] p-3 text-xs text-yellow-500 font-bold rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                                <option value="blueprints">Чертежи Create (.nbt)</option>
+                                <option value="models">3D Модули / Схемы</option>
+                                <option value="resources">Ресурсы (Координаты/Файлы)</option>
+
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1">Цена (Шекели,
+                                0 - Бесплатно)</label>
+                            <input type="number" id="p-price" required min="0" value="0"
+                                class="w-full bg-black border border-[#222] p-3 text-xs text-yellow-500 font-bold rounded focus:border-yellow-700 focus:outline-none transition-colors">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1">Технические
+                            характеристики (Описание)</label>
+                        <textarea id="p-desc" required rows="2"
+                            class="w-full bg-black border border-[#222] p-3 text-xs text-white rounded focus:border-yellow-700 focus:outline-none transition-colors resize-none crt-chat-scroll"></textarea>
+                    </div>
+                    <div class="relative">
+                        <label class="btn-terminal block text-center py-3 rounded cursor-pointer mt-2">
+                            <i class="fas fa-file-upload mr-2"></i> <span id="p-file-label">Прикрепить файл</span>
+                            <input type="file" id="p-file" required class="hidden"
+                                onchange="document.getElementById('p-file-label').innerText = this.files[0].name">
+                        </label>
+                    </div>
+
+                    <div class="pt-4 border-t border-[#222]">
+                        <button type="submit" id="publish-submit-btn"
+                            class="w-full btn-terminal py-3 rounded text-sm tracking-[0.2em]">
+                            ВЫСТАВИТЬ НА ПРОДАЖУ
+                        </button>
+                        <p class="text-[8px] text-gray-600 text-center mt-2 uppercase">Налог Корпорации за сделку: 5%
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <script>
-        async function checkAuth() {
+        let currentUser = null;
+        let allMarketItems = []; // Глобальное хранилище товаров для фильтрации
+
+        // Вкладки
+        function switchTab(tab) {
+            document.getElementById('section-market').classList.add('hidden');
+            document.getElementById('section-bank').classList.add('hidden');
+
+            document.getElementById('tab-market').className = "px-6 py-2 text-xs font-bold uppercase rounded text-gray-500 hover:text-yellow-600 transition-all";
+            document.getElementById('tab-bank').className = "px-6 py-2 text-xs font-bold uppercase rounded text-gray-500 hover:text-yellow-600 transition-all";
+
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = "px-6 py-2 text-xs font-bold uppercase rounded bg-yellow-900 bg-opacity-40 text-yellow-500 transition-all";
+        }
+
+        // Фильтрация категорий
+        function filterMarket(category) {
+            // Сбрасываем стили всех кнопок
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = "cat-btn px-4 py-2 rounded border border-[#333] bg-black text-gray-500 hover:text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors";
+            });
+
+            // Подсвечиваем активную
+            const activeBtn = document.getElementById(`cat-${category}`);
+            if (activeBtn) {
+                activeBtn.className = "cat-btn active px-4 py-2 rounded border border-yellow-700 bg-yellow-900/30 text-yellow-500 text-[10px] uppercase tracking-widest whitespace-nowrap transition-colors";
+            }
+
+            renderMarketItems(category);
+        }
+
+        function escapeHTML(str) {
+            return str ? String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])) : '';
+        }
+
+        // Отрисовка карточек
+        function renderMarketItems(category) {
+            const container = document.getElementById('market-container');
+
+            // Фильтруем массив
+            const items = category === 'all' ? allMarketItems : allMarketItems.filter(i => i.category === category);
+
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="col-span-full py-20 text-center"><p class="text-gray-500 font-mono italic">В этой категории пока пусто.</p></div>';
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                // Подбираем иконку по категории
+                let iconClass = 'fa-cogs text-gray-800'; // По умолчанию
+                if (item.category === 'blueprints') iconClass = 'fa-drafting-compass text-blue-900';
+                if (item.category === 'models') iconClass = 'fa-cube text-green-900';
+                if (item.category === 'perks') iconClass = 'fa-star text-purple-900';
+                if (item.category === 'resources') iconClass = 'fa-gem text-orange-900';
+
+                return `
+                    <div class="glass-panel p-0 flex flex-col overflow-hidden group animate-fade-in-up">
+                        <div class="h-32 bg-[#050505] flex items-center justify-center border-b border-[#222] relative">
+                            <i class="fas ${iconClass} text-4xl group-hover:text-yellow-900 transition-colors"></i>
+                            <div class="absolute top-2 right-2 bg-black bg-opacity-80 px-2 py-1 rounded text-[8px] text-gray-500 uppercase">
+                                <i class="fas fa-download mr-1"></i> ${item.downloads || 0}
+                            </div>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow">
+                            <h3 class="crt-text text-sm font-bold uppercase truncate mb-1" title="${escapeHTML(item.title)}">${escapeHTML(item.title)}</h3>
+                            <p class="text-[10px] text-gray-500 mb-4 line-clamp-2">${escapeHTML(item.description)}</p>
+                            
+                            <div class="flex justify-between items-center mt-auto pt-3 border-t border-[#222]">
+                                <span class="text-yellow-500 font-mono font-bold text-sm">${item.price === 0 ? 'БЕСПЛАТНО' : item.price + ' ¤'}</span>
+                                <span class="text-[8px] text-gray-600 uppercase">От: <a href="/profile?user=${escapeHTML(item.seller_name)}" class="hover:text-yellow-600">${escapeHTML(item.seller_name)}</a></span>
+                            </div>
+                            <button onclick="buyItem(${item.id}, ${item.price}, ${item.is_owned || false})" class="mt-3 btn-terminal py-2 rounded text-[10px] w-full font-bold transition-colors">
+                                ${item.is_owned ? '<i class="fas fa-download mr-1"></i> СКАЧАТЬ ПОВТОРНО' : (item.price === 0 ? '<i class="fas fa-download mr-1"></i> СКАЧАТЬ' : '<i class="fas fa-shopping-cart mr-1"></i> ПРИОБРЕСТИ')}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Модалки
+        function openBoostyModal(amount, price) {
+            if (!currentUser) {
+                alert("Для покупки шекелей необходимо инициализировать вход в систему!");
+                window.location.href = '/login';
+                return;
+            }
+            document.getElementById('boosty-amount').innerText = amount + ' ¤';
+            document.getElementById('boosty-price').innerText = price + ' ₽';
+            document.getElementById('boosty-price-instr').innerText = price + ' ₽';
+            document.getElementById('boosty-nick').innerText = currentUser;
+            document.getElementById('boosty-modal').classList.remove('hidden');
+        }
+        function closeBoostyModal() { document.getElementById('boosty-modal').classList.add('hidden'); }
+        function openPublishModal() {
+            if (!currentUser) { window.location.href = 'login.html'; return; }
+            document.getElementById('publish-modal').classList.remove('hidden');
+        }
+        function closePublishModal() {
+            document.getElementById('publish-modal').classList.add('hidden');
+        }
+
+        // Логика Публикации товара (с процентами загрузки!)
+        document.getElementById('publish-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('publish-submit-btn');
+            const originalText = 'ВЫСТАВИТЬ НА ПРОДАЖУ';
+
+            // Блокируем кнопку, чтобы не нажали дважды
+            btn.innerHTML = '<i class="fas fa-satellite-dish animate-pulse"></i> ПОДГОТОВКА ДАННЫХ...';
+            btn.disabled = true;
+
+            const fd = new FormData();
+            fd.append('title', document.getElementById('p-title').value);
+            fd.append('category', document.getElementById('p-category').value);
+            fd.append('price', document.getElementById('p-price').value);
+            fd.append('description', document.getElementById('p-desc').value);
+            fd.append('file', document.getElementById('p-file').files[0]);
+
+            // Используем XHR для отслеживания процентов загрузки
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/market/publish', true);
+
+            // Датчик прогресса
+            xhr.upload.onprogress = function (event) {
+                if (event.lengthComputable) {
+                    const percentComplete = Math.round((event.loaded / event.total) * 100);
+                    btn.innerHTML = `<i class="fas fa-upload"></i> ПЕРЕДАЧА... [${percentComplete}%]`;
+
+                    // Меняем цвет кнопки по мере загрузки
+                    if (percentComplete === 100) {
+                        btn.innerHTML = '<i class="fas fa-cogs fa-spin"></i> СЕРВЕР ОБРАБАТЫВАЕТ ФАЙЛ...';
+                    }
+                }
+            };
+
+            // Ответ от сервера
+            xhr.onload = function () {
+                if (xhr.status === 200) {
+                    closePublishModal();
+                    document.getElementById('publish-form').reset();
+                    document.getElementById('p-file-label').innerText = 'Прикрепить файл';
+                    init(); // Перезагружаем склад
+                } else {
+                    try {
+                        const err = JSON.parse(xhr.responseText);
+                        alert('ОШИБКА БАЗЫ: ' + (err.error || 'Сбой публикации'));
+                    } catch (err) {
+                        alert('КРИТИЧЕСКИЙ СБОЙ СЕРВЕРА');
+                    }
+                }
+                // Возвращаем кнопку в исходное состояние
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            };
+
+            // Ошибка сети
+            xhr.onerror = function () {
+                alert('СБОЙ СЕТИ: Сигнал потерян');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            };
+
+            // Отправляем пакет данных
+            xhr.send(fd);
+        });
+        // Логика Покупки / Скачивания (ОБХОД БЛОКИРОВОК БРАУЗЕРА)
+        async function buyItem(id, price, isOwned) {
+            if (!currentUser) return window.location.href = 'login.html';
+
+            // Если товар платный и еще не куплен - предупреждаем о списании шекелей
+            if (!isOwned && price > 0) {
+                if (!confirm(`Приобрести этот чертеж за ${price} ¤? Деньги будут списаны с вашего счета.`)) return;
+            }
+
+            try {
+                const res = await fetch(`/api/market/buy/${id}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (res.ok && data.file_url) {
+                    // НАДЕЖНЫЙ МЕТОД СКАЧИВАНИЯ (Создаем невидимую ссылку и "кликаем" по ней)
+                    const link = document.createElement('a');
+                    link.href = data.file_url;
+                    link.download = data.file_url.split('/').pop(); // Вытаскиваем имя файла
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    init(); // Обновляем баланс и статусы кнопок
+                } else {
+                    alert('ОТКАЗ СИСТЕМЫ: ' + (data.error || 'Сбой покупки'));
+                }
+            } catch (e) { alert('Ошибка связи с сервером'); }
+        }
+
+        async function init() {
             try {
                 const res = await fetch('/api/profile/me');
                 const authSection = document.getElementById('auth-section');
                 if (res.ok) {
-                    const user = await res.json();
-                    authSection.innerHTML = `
-                        <div class="flex items-center gap-3">
-                            <span class="text-[10px] text-gray-500 uppercase font-bold hidden sm:inline">Позывной:</span>
-                            <a href="profile.html" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2">
-                                <img src="https://mc-heads.net/avatar/${user.username}/24" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">
-                                ${user.username}
-                            </a>
-                            <button onclick="logout()" class="text-gray-600 hover:text-red-500 transition-colors ml-2" title="Выход из терминала"><i class="fas fa-sign-out-alt"></i></button>
-                        </div>
-                    `;
-                } else {
-                    authSection.innerHTML = `<a href="login.html" class="btn-terminal px-4 py-2 rounded">Инициализировать вход</a>`;
+                    const data = await res.json();
+                    currentUser = data.username;
+                    authSection.innerHTML = `<div class="flex items-center gap-3"><a href="/profile" class="crt-text font-bold text-xs uppercase hover:underline flex items-center gap-2"><img src="/api/avatar/${currentUser}" onerror="this.style.display='none'" class="w-6 h-6 rounded border border-yellow-700" alt="avatar">${currentUser}</a></div>`;
                 }
-            } catch(e) {}
+
+                // Загружаем товары один раз и сохраняем в память
+                const marketRes = await fetch('/api/market');
+                if (marketRes.ok) {
+                    allMarketItems = await marketRes.json();
+                    renderMarketItems('all'); // Рисуем все товары
+                }
+            } catch (err) { console.error(err); }
         }
 
-        async function logout() {
-            await fetch('/api/logout', { method: 'POST' });
-            window.location.reload();
-        }
-
-        function filterItems(category) {
-            document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
-            event.target.classList.add('active');
-            // Здесь будет логика фильтрации, когда появятся реальные товары в БД
-            console.log(`Фильтрация по: ${category}`);
-        }
-
-        checkAuth();
+        init();
     </script>
-    
+
+    <!-- ПОДВАЛ С ЮРИДИЧЕСКИМ ЩИТОМ -->
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-80 mt-auto z-10">
+        <div
+            class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <!-- Копирайт и Дисклеймер -->
+            <div class="text-center md:text-left">
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">&copy; 2026 AEROCOGWHEEL. ВСЕ
+                    ПРАВА ЗАЩИЩЕНЫ.</p>
+                <p class="text-[8px] text-gray-700 mt-1 uppercase tracking-wider max-w-xl">
+                    Не является официальным продуктом Minecraft. Не одобрено и не связано с Mojang AB или Microsoft.
+                    Все торговые марки принадлежат их соответствующим владельцам.
+                </p>
+            </div>
+            <!-- Ссылки на документы -->
+            <div class="flex items-center gap-4 text-[9px] uppercase tracking-widest text-gray-500 font-bold">
+                <a href="/legal" class="hover:text-yellow-600 transition-colors">Правовая информация</a>
+                <span class="text-[#222]">|</span>
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="hover:text-yellow-600 transition-colors">Устав Цеха (Discord)</a>
+            </div>
+            <!-- Соцсети -->
+            <div class="flex gap-6">
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="text-gray-600 hover:text-[#5865F2] text-lg transition-colors"><i
+                        class="fab fa-discord"></i></a>
+                <a href="https://github.com/Kvikimag65" target="_blank"
+                    class="text-gray-600 hover:text-white text-lg transition-colors"><i class="fab fa-github"></i></a>
+            </div>
+        </div>
+    </footer>
+
     <script src="/matrix.js"></script>
-    <script src="/audio.js"></script>
-    <script src="/stanley.js"></script>
 </body>
+
 </html>

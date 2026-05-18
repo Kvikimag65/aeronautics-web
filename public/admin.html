@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROOT ACCESS | Aerocogwheel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Fira Code', monospace;
+            background-color: #050000;
+            color: #ff4444;
+            overflow-x: hidden;
+        }
+
+        .scanline {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            background: linear-gradient(to bottom, rgba(255, 0, 0, 0) 50%, rgba(255, 0, 0, 0.05) 50%);
+            background-size: 100% 4px;
+        }
+
+        .crt-admin {
+            border: 2px solid #550000;
+            background: #0a0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2), inset 0 0 30px rgba(255, 0, 0, 0.1);
+        }
+
+        .admin-input {
+            background: transparent;
+            border: 1px solid #550000;
+            color: #ff8888;
+            width: 100%;
+            padding: 4px 8px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .admin-input:focus {
+            border-color: #ff0000;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+            color: #fff;
+        }
+
+        .admin-btn {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            padding: 4px 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .admin-btn:hover {
+            background: #ff0000;
+            color: #000;
+            box-shadow: 0 0 15px #ff0000;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col p-4 md:p-8">
+    <div class="scanline"></div>
+
+    <!-- Заглушка, пока идет проверка прав -->
+    <div id="security-check" class="fixed inset-0 bg-[#050000] z-[100] flex flex-col items-center justify-center">
+        <i class="fas fa-fingerprint text-6xl mb-4 animate-pulse"></i>
+        <h1 class="text-2xl tracking-[0.5em] uppercase">Проверка уровня допуска...</h1>
+    </div>
+
+    <!-- Основной интерфейс Админа (Изначально скрыт) -->
+    <div id="admin-content" class="hidden flex-grow flex flex-col max-w-7xl mx-auto w-full gap-6">
+
+        <header class="flex justify-between items-end border-b border-[#550000] pb-4 animate-fade-in-up">
+            <div>
+                <h1 class="text-4xl font-bold uppercase tracking-tighter text-red-500">>_ ROOT_TERMINAL</h1>
+                <p class="text-[10px] uppercase tracking-widest text-red-800 mt-1">Оверрайд системы. Прямой доступ к
+                    базе данных.</p>
+            </div>
+            <a href="/" class="admin-btn text-xs"><i class="fas fa-sign-out-alt mr-2"></i>Покинуть отсек</a>
+        </header>
+
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl uppercase font-bold"><i class="fas fa-users-cog mr-2"></i> Управление персоналом</h2>
+            <div class="flex gap-4">
+                <button onclick="triggerEconomy()" id="eco-btn"
+                    class="admin-btn text-[10px] !border-yellow-600 !text-yellow-500 hover:!bg-yellow-600 hover:!text-black shadow-[0_0_10px_rgba(202,138,4,0.3)]">
+                    <i class="fas fa-coins mr-1"></i> Запустить Экономику
+                </button>
+                <button onclick="loadUsers()" class="admin-btn text-[10px]"><i class="fas fa-sync-alt mr-1"></i>
+                    Обновить БД</button>
+            </div>
+        </div>
+
+        <table class="w-full text-left border-collapse min-w-[800px]">
+            <thead>
+                <tr class="text-[10px] uppercase tracking-widest text-red-800 border-b border-[#550000]">
+                    <th class="p-3">ID / Инженер</th>
+                    <th class="p-3">Баланс (¤)</th>
+                    <th class="p-3">Репутация</th>
+                    <th class="p-3">Кастомный Ранг</th>
+                    <th class="p-3 text-right">Действия</th>
+                </tr>
+            </thead>
+            <tbody id="users-table" class="text-sm">
+                <tr>
+                    <td colspan="5" class="p-6 text-center text-red-800 animate-pulse">Сканирование...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    </div>
+
+    <script>
+        // 4. РУЧНОЙ ЗАПУСК ЭКОНОМИКИ
+        async function triggerEconomy() {
+            if (!confirm('ВНИМАНИЕ! Вы уверены, что хотите принудительно списать 5% налогов и выдать пенсии всем инженерам?')) return;
+
+            const btn = document.getElementById('eco-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> РАСЧЕТ...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/admin/economy/trigger', { method: 'POST' });
+                if (res.ok) {
+                    btn.innerHTML = '<i class="fas fa-check mr-1"></i> ЦИКЛ ЗАВЕРШЕН';
+                    loadUsers(); // Сразу обновляем таблицу, чтобы увидеть новые балансы!
+                } else {
+                    alert('Сбой в экономическом двигателе!');
+                    btn.innerHTML = originalText;
+                }
+            } catch (err) {
+                alert('Ошибка сети!');
+                btn.innerHTML = originalText;
+            }
+            setTimeout(() => { btn.innerHTML = originalText; btn.disabled = false; }, 3000);
+        }
+
+        // 1. АБСОЛЮТНАЯ ПРОВЕРКА ПРАВ
+        async function verifyRootAccess() {
+            try {
+                const res = await fetch('/api/admin/check');
+                if (res.ok) {
+                    // Доступ разрешен
+                    document.getElementById('security-check').classList.add('hidden');
+                    document.getElementById('admin-content').classList.remove('hidden');
+                    loadUsers();
+                } else {
+                    // ДОСТУП ЗАПРЕЩЕН! Пугаем нарушителя
+                    const sec = document.getElementById('security-check');
+                    sec.innerHTML = `
+                        <i class="fas fa-skull text-8xl text-red-600 mb-6 animate-ping"></i>
+                        <h1 class="text-4xl tracking-widest uppercase font-bold text-red-600 mb-2">ОТКАЗ В ДОСТУПЕ</h1>
+                        <p class="text-sm text-red-800 uppercase tracking-widest">Инцидент записан в логи безопасности.</p>
+                    `;
+                    // Выкидываем на главную через 3 секунды
+                    setTimeout(() => window.location.href = '/', 3000);
+                }
+            } catch (err) {
+                window.location.href = '/';
+            }
+        }
+
+        // 2. ЗАГРУЗКА ИНЖЕНЕРОВ
+        async function loadUsers() {
+            const tbody = document.getElementById('users-table');
+            try {
+                const res = await fetch('/api/admin/users');
+                const users = await res.json();
+
+                tbody.innerHTML = users.map(u => `
+                    <tr class="border-b border-[#330000] hover:bg-[#1a0000] transition-colors" id="row-${u.username}">
+                        <td class="p-3">
+                            <span class="text-[10px] text-red-800 font-bold mr-2">#${u.id}</span>
+                            <span class="font-bold ${u.is_admin ? 'text-white' : 'text-red-400'}">${u.username}</span>
+                        </td>
+                        <td class="p-3">
+                            <input type="number" id="bal-${u.username}" value="${u.balance || 0}" class="admin-input w-24">
+                        </td>
+                        <td class="p-3">
+                            <input type="number" id="rep-${u.username}" value="${u.reputation || 0}" class="admin-input w-20">
+                        </td>
+                        <td class="p-3">
+                            <input type="text" id="rank-${u.username}" value="${u.custom_rank || ''}" placeholder="Нет ранга" class="admin-input">
+                        </td>
+                        <td class="p-3 text-right">
+                            <button onclick="saveUser('${u.username}')" class="admin-btn text-[10px]">
+                                <i class="fas fa-save"></i> ПЕРЕЗАПИСАТЬ
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-red-600">ОШИБКА ЧТЕНИЯ БАЗЫ ДАННЫХ</td></tr>';
+            }
+        }
+
+        // 3. СОХРАНЕНИЕ ДАННЫХ (ОБНОВЛЕНИЕ БАЗЫ)
+        async function saveUser(username) {
+            const btn = document.querySelector(`#row-${username} button`);
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            const payload = {
+                username: username,
+                balance: document.getElementById(`bal-${username}`).value,
+                reputation: document.getElementById(`rep-${username}`).value,
+                custom_rank: document.getElementById(`rank-${username}`).value
+            };
+
+            try {
+                const res = await fetch('/api/admin/users/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    btn.innerHTML = '<i class="fas fa-check text-green-500"></i>';
+                    setTimeout(() => btn.innerHTML = originalText, 2000);
+                } else {
+                    alert('Сбой обновления базы данных!');
+                    btn.innerHTML = originalText;
+                }
+            } catch (err) {
+                alert('Ошибка сети!');
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // СТАРТ
+        verifyRootAccess();
+    </script>
+
+    <!-- ПОДВАЛ С ЮРИДИЧЕСКИМ ЩИТОМ -->
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-80 mt-auto z-10">
+        <div
+            class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <!-- Копирайт и Дисклеймер -->
+            <div class="text-center md:text-left">
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">&copy; 2026 AEROCOGWHEEL. ВСЕ
+                    ПРАВА ЗАЩИЩЕНЫ.</p>
+                <p class="text-[8px] text-gray-700 mt-1 uppercase tracking-wider max-w-xl">
+                    Не является официальным продуктом Minecraft. Не одобрено и не связано с Mojang AB или Microsoft.
+                    Все торговые марки принадлежат их соответствующим владельцам.
+                </p>
+            </div>
+            <!-- Ссылки на документы -->
+            <div class="flex items-center gap-4 text-[9px] uppercase tracking-widest text-gray-500 font-bold">
+                <a href="/legal" class="hover:text-yellow-600 transition-colors">Правовая информация</a>
+                <span class="text-[#222]">|</span>
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="hover:text-yellow-600 transition-colors">Устав Цеха (Discord)</a>
+            </div>
+            <!-- Соцсети -->
+            <div class="flex gap-6">
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="text-gray-600 hover:text-[#5865F2] text-lg transition-colors"><i
+                        class="fab fa-discord"></i></a>
+                <a href="https://github.com/Kvikimag65" target="_blank"
+                    class="text-gray-600 hover:text-white text-lg transition-colors"><i class="fab fa-github"></i></a>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

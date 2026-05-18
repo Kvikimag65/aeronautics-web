@@ -41,11 +41,11 @@ function injectStanley() {
     document.head.appendChild(style);
 
     const stanleyHTML = `
-        <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[999] flex items-end gap-4 pointer-events-none">
+        <div id="stanley-wrapper" class="fixed bottom-2 left-2 md:bottom-6 md:left-6 z-[999] flex items-end gap-2 md:gap-4 pointer-events-none">
             
             <div class="relative cursor-pointer pointer-events-auto group shrink-0" onclick="pokeStanley()" id="stanley-avatar-container">
                 <div id="stanley-badge" class="hidden absolute -top-2 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#111] shadow-lg z-30 transition-all transform scale-0">0</div>
-                <div id="stanley-avatar-border" class="w-16 h-16 rounded-full overflow-hidden border-2 border-yellow-900 group-hover:border-[#e1c16e] transition-all duration-300 shadow-2xl bg-black relative z-10">
+                <div id="stanley-avatar-border" class="w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-yellow-900 group-hover:border-[#e1c16e] transition-all duration-300 shadow-2xl bg-black relative z-10">
                     <img src="/stanley.png" alt="Помощник" id="stanley-img" class="w-full h-full object-cover">
                 </div>
                 <div id="stanley-status" class="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-[#121212] rounded-full animate-pulse z-20 transition-colors"></div>

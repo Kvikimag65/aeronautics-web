@@ -1,122 +1,222 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Центр Связи | Aeronautics Terminal</title>
-    
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body class="h-screen flex flex-col overflow-hidden">
 
     <!-- Волновая матрица на фоне -->
     <canvas id="matrix-wave" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-30"></canvas>
 
     <!-- НАВИГАЦИЯ -->
-    <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50 shrink-0">
-        <div class="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-            <a href="index.html" class="flex items-center gap-3">
-                <div class="w-6 h-6 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">A</div>
-                <span class="crt-text font-bold tracking-widest uppercase text-xs hidden sm:inline">Aeronautics // COMM-CENTER</span>
+    <header class="border-b border-[#222] bg-black bg-opacity-80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between relative">
+
+            <!-- ЛОГОТИП -->
+            <a href="/" class="flex items-center gap-2 md:gap-4">
+                <div
+                    class="w-6 h-6 md:w-8 md:h-8 bg-yellow-600 rounded flex items-center justify-center text-black font-bold shadow-[0_0_10px_rgba(225,193,110,0.5)]">
+                    A</div>
+                <span class="crt-text font-bold tracking-widest uppercase text-xs md:text-sm">Aerocogwheel</span>
             </a>
+
+            <!-- МЕНЮ ДЛЯ ПК -->
             <nav class="hidden md:flex items-center gap-8">
-                <a href="index.html" class="nav-link text-gray-500">Главная</a>
-                <a href="contracts.html" class="nav-link text-gray-500">Биржа</a>
-                <a href="messages.html" class="nav-link active font-bold">Связь</a>
-                <a href="store.html" class="nav-link text-gray-500">Склад</a>
+                <a href="/" class="nav-link active">Главная</a>
+                <a href="/contracts" class="nav-link text-gray-500">Биржа</a>
+                <a href="/messages" class="nav-link text-gray-500">Связь</a>
+                <a href="/store" class="nav-link text-gray-500">Склад</a>
             </nav>
-            <div id="auth-section" class="flex items-center gap-4">
-                <p class="text-[10px] text-green-500 uppercase font-bold animate-pulse"><i class="fas fa-satellite-dish mr-1"></i> Сигнал стабилен</p>
+
+            <div class="flex items-center gap-4">
+                <!-- БЛОК АВТОРИЗАЦИИ (Скрыт на самых узких экранах, перенесен в меню) -->
+                <div id="auth-section" class="hidden sm:flex items-center gap-4">
+                    <a href="/login" class="btn-terminal px-4 py-2 rounded text-[10px] md:text-xs">ВХОД</a>
+                </div>
+
+                <!-- КНОПКА МОБИЛЬНОГО МЕНЮ (Гамбургер) -->
+                <button
+                    onclick="document.getElementById('mobile-menu').classList.toggle('hidden'); if(typeof playKeystroke === 'function') playKeystroke();"
+                    class="md:hidden text-yellow-600 hover:text-yellow-400 focus:outline-none">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ВЫПАДАЮЩЕЕ МОБИЛЬНОЕ МЕНЮ -->
+        <div id="mobile-menu"
+            class="hidden md:hidden absolute top-16 left-0 w-full bg-[#050505] border-b border-[#222] shadow-2xl flex flex-col py-4 px-6 gap-4 z-40">
+            <a href="/" class="crt-text uppercase tracking-widest text-sm border-b border-[#222] pb-2">Главная</a>
+            <a href="/contracts"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Биржа</a>
+            <a href="/messages"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Связь</a>
+            <a href="/store"
+                class="text-gray-500 uppercase tracking-widest text-sm border-b border-[#222] pb-2">Склад</a>
+
+            <!-- Мобильный блок авторизации (Дубликат для телефонов) -->
+            <div id="mobile-auth-section" class="pt-2">
+                <a href="/login" class="w-full btn-terminal block text-center py-3 rounded text-xs">Инициализировать
+                    вход</a>
             </div>
         </div>
     </header>
 
     <!-- ОСНОВНАЯ РАБОЧАЯ ЗОНА -->
-    <main class="flex-grow flex w-full max-w-7xl mx-auto p-4 md:p-6 gap-6 overflow-hidden h-full">
-        
-        <!-- ЛЕВАЯ ПАНЕЛЬ: СПИСОК КАНАЛОВ -->
-        <aside class="w-20 md:w-80 flex flex-col shrink-0 animate-fade-in-up" style="animation-delay: 0.1s;">
+    <main
+        class="flex-grow flex w-full max-w-[1600px] mx-auto p-2 md:p-6 gap-0 md:gap-6 overflow-hidden h-full relative">
+
+        <!-- ЛЕВАЯ ПАНЕЛЬ: СПИСОК КАНАЛОВ (На мобилках занимает весь экран, пока не выбран чат) -->
+        <aside id="sidebar-contacts"
+            class="w-full md:w-80 flex flex-col shrink-0 animate-fade-in-up transition-all duration-300">
             <div class="crt-monitor flex-grow flex flex-col overflow-hidden">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10 hidden md:block">RADIO_RADAR</div>
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10 hidden md:block">
+                    RADIO_RADAR</div>
                 <div class="crt-screen flex-grow flex flex-col">
                     <div class="p-4 border-b border-[#222] flex justify-between items-center bg-black bg-opacity-50">
-                        <span class="text-[10px] crt-text font-bold hidden md:block">АКТИВНЫЕ ЧАСТОТЫ</span>
-                        <button onclick="createGroup()" class="text-yellow-700 hover:text-yellow-500 transition-colors m-auto md:m-0" title="Создать Радиоузел"><i class="fas fa-plus-circle text-lg"></i></button>
+                        <span class="text-[10px] crt-text font-bold md:block">АКТИВНЫЕ ЧАСТОТЫ</span>
+                        <button onclick="createGroup()" class="text-yellow-700 hover:text-yellow-500 transition-colors"
+                            title="Создать Радиоузел"><i class="fas fa-plus-circle text-lg"></i></button>
                     </div>
                     <div id="contacts-list" class="flex-grow overflow-y-auto crt-chat-scroll p-3 space-y-1">
-                        <p class="text-[10px] text-center py-10 opacity-30 crt-text animate-pulse">СКАНИРОВАНИЕ СЕТЕЙ...</p>
+                        <p class="text-[10px] text-center py-10 opacity-30 crt-text animate-pulse">СКАНИРОВАНИЕ СЕТЕЙ...
+                        </p>
                     </div>
                 </div>
             </div>
         </aside>
 
-        <!-- ПРАВАЯ ПАНЕЛЬ: ТЕРМИНАЛ ЧАТА -->
-        <section class="flex-grow flex flex-col min-w-0 animate-fade-in-up" style="animation-delay: 0.2s;">
+        <!-- ПРАВАЯ ПАНЕЛЬ: ТЕРМИНАЛ ЧАТА (На мобилках скрыт по умолчанию) -->
+        <section id="chat-section"
+            class="hidden md:flex flex-grow flex-col min-w-0 animate-fade-in-up absolute md:relative inset-0 md:inset-auto z-20 md:z-0 bg-[var(--dark-metal)] md:bg-transparent p-2 md:p-0">
             <div class="crt-monitor flex-grow flex flex-col overflow-hidden">
-                <div class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10">COMM_TERMINAL_V4.2</div>
-                
+                <div
+                    class="absolute -top-3 left-4 px-2 bg-[#050505] text-[9px] crt-text uppercase tracking-widest z-10 hidden md:block">
+                    COMM_TERMINAL_V4.2</div>
+
                 <div class="crt-screen flex-grow flex flex-col">
                     <!-- Шапка чата -->
-                    <div class="p-4 border-b border-[#222] flex justify-between items-center bg-black bg-opacity-50 shrink-0">
-                        <span id="active-chat-name" class="text-xs crt-text font-bold uppercase tracking-widest">> ОЖИДАНИЕ СИГНАЛА</span>
+                    <div
+                        class="p-3 md:p-4 border-b border-[#222] flex justify-between items-center bg-black bg-opacity-50 shrink-0">
                         <div class="flex items-center gap-3">
-                            <span id="terminal-status" class="text-[9px] text-gray-600 uppercase">Standby</span>
+                            <!-- Кнопка НАЗАД только для телефонов -->
+                            <button onclick="closeMobileChat()"
+                                class="md:hidden text-yellow-600 hover:text-yellow-400 p-2"><i
+                                    class="fas fa-chevron-left"></i></button>
+                            <span id="active-chat-name"
+                                class="text-xs md:text-sm crt-text font-bold uppercase tracking-widest">>
+                                ОЖИДАНИЕ...</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="terminal-status"
+                                class="text-[9px] text-gray-600 uppercase hidden sm:inline">Standby</span>
                             <div class="w-2 h-2 rounded-full bg-green-900 shadow-[0_0_5px_#111]" id="power-led"></div>
                         </div>
                     </div>
 
                     <!-- Окно сообщений -->
-                    <div id="chat-window" class="flex-grow overflow-y-auto p-4 md:p-6 crt-chat-scroll flex flex-col space-y-4">
-                        <div class="m-auto text-center opacity-10 crt-text">
+                    <div id="chat-window"
+                        class="flex-grow overflow-y-auto p-3 md:p-6 crt-chat-scroll flex flex-col space-y-4">
+                        <div class="m-auto text-center opacity-10 crt-text hidden md:block">
                             <i class="fas fa-satellite-dish text-6xl mb-4 animate-pulse"></i>
                             <p class="text-xs uppercase tracking-[0.3em]">Выберите узел на радаре</p>
                         </div>
                     </div>
 
                     <!-- Панель ввода -->
-                    <div class="p-4 bg-black bg-opacity-80 border-t border-[#222] shrink-0 relative">
-                        <!-- Меню стикеров -->
-                        <div id="sticker-picker" class="hidden absolute bottom-20 left-4 bg-[#050505] border border-[#333] p-3 rounded-lg shadow-2xl z-50 w-64">
-                            <div class="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto crt-chat-scroll" id="sticker-grid"></div>
+                    <div class="p-2 md:p-4 bg-black bg-opacity-80 border-t border-[#222] shrink-0 relative">
+                        <div id="sticker-picker"
+                            class="hidden absolute bottom-16 md:bottom-20 left-2 md:left-4 bg-[#050505] border border-[#333] p-3 rounded-lg shadow-2xl z-50 w-56 md:w-64">
+                            <div class="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto crt-chat-scroll"
+                                id="sticker-grid"></div>
                         </div>
 
                         <div class="flex gap-2 items-end">
-                            <button onclick="toggleStickers()" class="btn-terminal p-2 rounded h-10 w-10 flex items-center justify-center shrink-0">
+                            <button onclick="toggleStickers()"
+                                class="btn-terminal p-2 rounded h-10 w-10 flex items-center justify-center shrink-0">
                                 <i class="fas fa-face-smile"></i>
                             </button>
-                            
-                            <label class="btn-terminal p-2 rounded cursor-pointer h-10 w-10 flex items-center justify-center shrink-0">
+
+                            <label
+                                class="btn-terminal p-2 rounded cursor-pointer h-10 w-10 flex items-center justify-center shrink-0">
                                 <i class="fas fa-paperclip"></i>
                                 <input type="file" id="file-input" class="hidden" onchange="updateFileLabel()">
                             </label>
 
-                            <div class="flex-grow bg-black border border-[#333] rounded px-3 h-10 flex items-center focus-within:border-yellow-700 transition-colors">
-                                <span class="crt-text mr-2 font-bold">></span>
-                                <input type="text" id="msg-input" disabled class="w-full bg-transparent border-none outline-none crt-text text-sm" placeholder="Ожидание...">
+                            <div
+                                class="flex-grow bg-black border border-[#333] rounded px-3 h-10 flex items-center focus-within:border-yellow-700 transition-colors">
+                                <span class="crt-text mr-2 font-bold hidden sm:inline">></span>
+                                <input type="text" id="msg-input" disabled
+                                    class="w-full bg-transparent border-none outline-none crt-text text-sm"
+                                    placeholder="...">
                             </div>
 
-                            <button id="send-btn" disabled onclick="sendMessage()" class="btn-terminal px-4 md:px-6 h-10 rounded">ПЕРЕДАТЬ</button>
+                            <button id="send-btn" disabled onclick="sendMessage()"
+                                class="btn-terminal px-3 md:px-6 h-10 rounded text-[10px] md:text-xs"><i
+                                    class="fas fa-paper-plane sm:hidden"></i><span
+                                    class="hidden sm:inline">ПЕРЕДАТЬ</span></button>
                         </div>
-                        <div id="file-label" class="hidden text-[9px] text-yellow-600 mt-2 uppercase ml-24 font-bold"></div>
+                        <div id="file-label"
+                            class="hidden text-[8px] md:text-[9px] text-yellow-600 mt-2 uppercase ml-24 font-bold">
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <div id="stanley-wrapper" class="fixed bottom-6 left-6 z-[999] pointer-events-none flex items-end gap-4"></div>
+    <!-- ПОДВАЛ С ЮРИДИЧЕСКИМ ЩИТОМ -->
+    <footer class="border-t border-[#222] py-6 bg-black bg-opacity-80 mt-auto z-10">
+        <div
+            class="max-w-[1600px] w-[95%] mx-auto px-4 md:px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <!-- Копирайт и Дисклеймер -->
+            <div class="text-center md:text-left">
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">&copy; 2026 AEROCOGWHEEL. ВСЕ
+                    ПРАВА ЗАЩИЩЕНЫ.</p>
+                <p class="text-[8px] text-gray-700 mt-1 uppercase tracking-wider max-w-xl">
+                    Не является официальным продуктом Minecraft. Не одобрено и не связано с Mojang AB или Microsoft.
+                    Все торговые марки принадлежат их соответствующим владельцам.
+                </p>
+            </div>
+            <!-- Ссылки на документы -->
+            <div class="flex items-center gap-4 text-[9px] uppercase tracking-widest text-gray-500 font-bold">
+                <a href="/legal" class="hover:text-yellow-600 transition-colors">Правовая информация</a>
+                <span class="text-[#222]">|</span>
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="hover:text-yellow-600 transition-colors">Устав Цеха (Discord)</a>
+            </div>
+            <!-- Соцсети -->
+            <div class="flex gap-6">
+                <a href="https://discord.gg/Nxfbvb4cDc" target="_blank"
+                    class="text-gray-600 hover:text-[#5865F2] text-lg transition-colors"><i
+                        class="fab fa-discord"></i></a>
+                <a href="https://github.com/Kvikimag65" target="_blank"
+                    class="text-gray-600 hover:text-white text-lg transition-colors"><i class="fab fa-github"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <div id="stanley-wrapper"
+        class="fixed bottom-2 left-2 md:bottom-6 md:left-6 z-[999] pointer-events-none flex items-end gap-4"></div>
 
     <script>
         let currentChatType = null, currentChatUser = null, currentGroupId = null;
         let myUsername = null, lastMessageCount = 0;
 
-        const stickers =['cat_ok.png', 'cat_cool.png', 'cat_angry.png', 'cat_cry.png', 'engineer.png', 'create_cog.png'];
+        const stickers = ['cat_ok.png', 'cat_cool.png', 'cat_angry.png', 'cat_cry.png', 'engineer.png', 'create_cog.png'];
 
-        function escapeHTML(str) { 
-            return str ? String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])) : ''; 
+        function escapeHTML(str) {
+            return str ? String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])) : '';
         }
 
         function linkify(text) {
@@ -128,12 +228,12 @@
         async function init() {
             try {
                 const meRes = await fetch('/api/profile/me');
-                if(meRes.ok) { 
-                    const me = await meRes.json(); 
+                if (meRes.ok) {
+                    const me = await meRes.json();
                     myUsername = me.username;
                     loadContacts();
                     renderStickerPicker();
-                } else { window.location.href = 'login.html'; }
+                } else { window.location.href = '/login'; }
             } catch (e) { console.error(e); }
         }
 
@@ -152,72 +252,90 @@
                 const friends = await fRes.json();
                 const groups = await gRes.json();
                 const list = document.getElementById('contacts-list');
-                
+
                 let html = '<div class="text-[8px] text-gray-600 uppercase mb-2 px-1 tracking-widest hidden md:block">РАДИОУЗЛЫ</div>';
                 html += groups.map(g => `
-                    <div onclick="selectChat('group', '${g.name}', ${g.id})" class="contact-item p-2 md:p-3 cursor-pointer rounded flex items-center gap-3" id="group-${g.id}">
-                        <div class="w-8 h-8 bg-yellow-900 bg-opacity-20 border border-yellow-700 rounded flex items-center justify-center text-yellow-500 font-bold shrink-0">#</div>
-                        <div class="truncate hidden md:block"><p class="text-xs crt-text font-bold truncate">${g.name}</p></div>
+                    <div onclick="selectChat('group', '${g.name}', ${g.id})" class="contact-item p-3 md:p-3 cursor-pointer rounded flex items-center gap-3" id="group-${g.id}">
+                        <div class="w-10 h-10 md:w-8 md:h-8 bg-yellow-900 bg-opacity-20 border border-yellow-700 rounded flex items-center justify-center text-yellow-500 font-bold shrink-0">#</div>
+                        <div class="truncate block"><p class="text-sm md:text-xs crt-text font-bold truncate">${g.name}</p></div>
                     </div>
                 `).join('');
 
                 html += '<div class="text-[8px] text-gray-600 uppercase mt-4 mb-2 px-1 tracking-widest hidden md:block">АГЕНТЫ</div>';
                 html += friends.map(f => `
-                    <div onclick="selectChat('personal', '${f.username}', '${f.username}')" class="contact-item p-2 md:p-3 cursor-pointer rounded flex items-center gap-3" id="user-${f.username}">
-                        <img src="https://mc-heads.net/avatar/${f.username}/32" class="w-8 h-8 rounded border border-[#222] grayscale opacity-70 shrink-0 mc-avatar">
-                        <div class="truncate hidden md:block"><p class="text-xs crt-text font-bold truncate">${f.username}</p></div>
+                    <div onclick="selectChat('personal', '${f.username}', '${f.username}')" class="contact-item p-3 md:p-3 cursor-pointer rounded flex items-center gap-3" id="user-${f.username}">
+                        <img src="https://mc-heads.net/avatar/${f.username}/40" class="w-10 h-10 md:w-8 md:h-8 rounded border border-[#222] grayscale opacity-70 shrink-0 mc-avatar">
+                        <div class="truncate block"><p class="text-sm md:text-xs crt-text font-bold truncate">${f.username}</p></div>
                     </div>
                 `).join('');
                 list.innerHTML = html;
             } catch (e) { console.error(e); }
         }
 
+        // Логика переключения экранов на мобильных
+        function closeMobileChat() {
+            document.getElementById('chat-section').classList.add('hidden');
+            document.getElementById('chat-section').classList.remove('flex');
+            document.getElementById('sidebar-contacts').classList.remove('hidden');
+            document.getElementById('sidebar-contacts').classList.add('flex');
+            currentChatType = null;
+            document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
+        }
+
         async function selectChat(type, name, id) {
             currentChatType = type;
-            if(type === 'personal') { currentChatUser = id; currentGroupId = null; } 
+            if (type === 'personal') { currentChatUser = id; currentGroupId = null; }
             else { currentGroupId = id; currentChatUser = null; }
-            
+
             document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
             const activeEl = document.getElementById(type === 'personal' ? `user-${id}` : `group-${id}`);
-            if(activeEl) activeEl.classList.add('active');
+            if (activeEl) activeEl.classList.add('active');
 
-            document.getElementById('active-chat-name').innerText = `> КАНАЛ: ${name.toUpperCase()}`;
+            // Мобильная магия: скрываем контакты, показываем чат
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar-contacts').classList.add('hidden');
+                document.getElementById('sidebar-contacts').classList.remove('flex');
+                document.getElementById('chat-section').classList.remove('hidden');
+                document.getElementById('chat-section').classList.add('flex');
+            }
+
+            document.getElementById('active-chat-name').innerText = `> ${name.toUpperCase()}`;
             document.getElementById('terminal-status').innerText = 'ENCRYPTED';
             document.getElementById('power-led').className = "w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]";
             const msgInput = document.getElementById('msg-input');
             msgInput.disabled = false;
-            msgInput.placeholder = "Введите шифровку...";
+            msgInput.placeholder = "Шифровка...";
             document.getElementById('send-btn').disabled = false;
-            msgInput.focus();
-            
+            if (window.innerWidth >= 768) msgInput.focus(); // Фокус только на ПК, чтобы на телефоне не вылезала клава сразу
+
             lastMessageCount = 0;
             refreshChat();
         }
 
         async function refreshChat() {
-            if(!currentChatType) return;
+            if (!currentChatType) return;
             const url = currentChatType === 'personal' ? `/api/messages/history/${currentChatUser}` : `/api/groups/history/${currentGroupId}`;
             try {
                 const res = await fetch(url);
                 const messages = await res.json();
-                if(messages.length === lastMessageCount) return;
-                
+                if (messages.length === lastMessageCount) return;
+
                 const win = document.getElementById('chat-window');
                 win.innerHTML = messages.map(m => {
                     const isMe = m.sender_name === myUsername;
-                    const time = new Date(m.created_at).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
-                    
+                    const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
                     const safeText = escapeHTML(m.message_text);
-                    let content = `<div class="text-sm text-gray-200 whitespace-pre-wrap break-words">${linkify(safeText)}</div>`;
-                    
+                    let content = `<div class="text-xs md:text-sm text-gray-200 whitespace-pre-wrap break-words">${linkify(safeText)}</div>`;
+
                     if (m.file_type === 'image') {
                         content += `<img src="${m.file_url}" class="crt-media mt-2" onclick="window.open(this.src)">`;
                     } else if (m.file_type === 'video') {
                         content += `<video src="${m.file_url}" controls class="crt-media mt-2"></video>`;
                     } else if (m.file_type === 'sticker') {
-                        content = `<img src="${m.file_url}" class="sticker-img">`;
+                        content = `<img src="${m.file_url}" class="sticker-img w-20 h-20 md:w-32 md:h-32">`;
                     } else if (m.file_url) {
-                        content += `<div class="mt-2 pt-2 border-t border-white border-opacity-5"><a href="${m.file_url}" target="_blank" class="text-[9px] text-yellow-600 uppercase"><i class="fas fa-download mr-1"></i> Скачать файл</a></div>`;
+                        content += `<div class="mt-2 pt-2 border-t border-white border-opacity-5"><a href="${m.file_url}" target="_blank" class="text-[9px] text-yellow-600 uppercase"><i class="fas fa-download mr-1"></i> Файл</a></div>`;
                     }
 
                     return `
@@ -226,7 +344,7 @@
                                 <span class="text-[8px] text-gray-600 font-mono">[${time}]</span>
                                 <span class="text-[10px] font-bold ${isMe ? 'text-yellow-500' : 'text-blue-400'} uppercase">${m.sender_name}</span>
                             </div>
-                            <div class="max-w-full overflow-hidden ${m.file_type === 'sticker' ? '' : 'p-3 rounded-xl ' + (isMe ? 'msg-my' : 'msg-other')}">
+                            <div class="max-w-full overflow-hidden ${m.file_type === 'sticker' ? '' : 'p-2 md:p-3 rounded-xl ' + (isMe ? 'msg-my' : 'msg-other')}">
                                 ${content}
                             </div>
                         </div>
@@ -234,58 +352,58 @@
                 }).join('');
                 win.scrollTop = win.scrollHeight;
                 lastMessageCount = messages.length;
-            } catch(e) {}
+            } catch (e) { }
         }
 
         async function sendMessage() {
             const input = document.getElementById('msg-input');
             const fileInput = document.getElementById('file-input');
-            if(!input.value.trim() && !fileInput.files[0]) return;
+            if (!input.value.trim() && !fileInput.files[0]) return;
 
             const fd = new FormData();
             fd.append('text', input.value);
-            if(fileInput.files[0]) fd.append('file', fileInput.files[0]);
-            
+            if (fileInput.files[0]) fd.append('file', fileInput.files[0]);
+
             const url = currentChatType === 'personal' ? '/api/messages/send' : '/api/groups/send';
-            if(currentChatType === 'personal') fd.append('receiverUsername', currentChatUser);
+            if (currentChatType === 'personal') fd.append('receiverUsername', currentChatUser);
             else fd.append('groupId', currentGroupId);
 
             input.value = ''; fileInput.value = ''; updateFileLabel();
             const res = await fetch(url, { method: 'POST', body: fd });
-            if(res.ok) { if(typeof playActionSound === 'function') playActionSound(); refreshChat(); }
+            if (res.ok) { if (typeof playActionSound === 'function') playActionSound(); refreshChat(); }
         }
 
         async function sendSticker(name) {
             const fd = { stickerName: name };
-            if(currentChatType === 'personal') fd.receiverUsername = currentChatUser;
+            if (currentChatType === 'personal') fd.receiverUsername = currentChatUser;
             else fd.groupId = currentGroupId;
 
             const url = currentChatType === 'personal' ? '/api/messages/sticker' : '/api/groups/send';
-            
+
             toggleStickers();
-            const res = await fetch(url, { 
-                method: 'POST', 
+            const res = await fetch(url, {
+                method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(fd)
             });
-            if(res.ok) refreshChat();
+            if (res.ok) refreshChat();
         }
 
         function updateFileLabel() {
             const label = document.getElementById('file-label');
             const file = document.getElementById('file-input').files[0];
-            if(file) { label.innerText = `[ЗАРЯЖЕНО: ${file.name.toUpperCase()}]`; label.classList.remove('hidden'); }
+            if (file) { label.innerText = `[${file.name.toUpperCase()}]`; label.classList.remove('hidden'); }
             else label.classList.add('hidden');
         }
 
         async function createGroup() {
             const name = prompt('Введите позывной нового Радиоузла:');
-            if(!name) return;
-            const res = await fetch('/api/groups/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({name})});
+            if (!name) return;
+            const res = await fetch('/api/groups/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
             if (res.ok) loadContacts();
         }
 
-        document.getElementById('msg-input').addEventListener('keypress', e => { if(e.key === 'Enter') sendMessage(); });
+        document.getElementById('msg-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
 
         init();
         setInterval(refreshChat, 3000);
@@ -295,4 +413,5 @@
     <script src="/audio.js"></script>
     <script src="/stanley.js"></script>
 </body>
+
 </html>
